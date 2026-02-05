@@ -93,7 +93,7 @@ const Slider: React.FC<SliderProps> = ({
         )}
         
         <p className="slider-description">
-          Showing points with index values from {min} to {value}
+          Showing points with index values from {value} to {min}
         </p>
       </div>
     </div>

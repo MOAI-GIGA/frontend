@@ -33,50 +33,6 @@ const getColorExpression = (property: string) => {
 // Capas disponibles
 const AVAILABLE_LAYERS: LayerConfig[] = [
   {
-    id: 'heat-index',
-    name: 'Heat Index',
-    description: 'Índice de calor extremo en las escuelas (0-100)',
-    color: '#B80C09',
-    dataPath: '/data/schools_extremeHeat_idx.geojson',
-    property: 'HeatIDX_school_100',
-    visible: true,
-    minValue: 0,
-    maxValue: 100,
-  },
-  {
-    id: 'poverty-index',
-    name: 'Poverty Index',
-    description: 'Índice de pobreza en las escuelas (0-100)',
-    color: '#6B2B06',
-    dataPath: '/data/schools_poverty_idx.geojson',
-    property: 'PovertyIDX_school_100',
-    visible: true,
-    minValue: 0,
-    maxValue: 100,
-  },
-  {
-    id: 'aggregate-index',
-    name: 'School Aggregate Index',
-    description: 'School aggregate index combining heat and social factors',
-    color: '#921C08',
-    dataPath: '/data/schools_aggregate_idx.geojson',
-    property: 'AggregateIDX_school_100',
-    visible: true,
-    minValue: 0,
-    maxValue: 100,
-  },
-  {
-    id: 'tower-heat-index',
-    name: 'Tower Heat Index',
-    description: 'Extreme heat index for towers',
-    color: '#524632',
-    dataPath: '/data/tower_heat_idx.geojson',
-    property: 'HeatIDX_tower_100',
-    visible: true,
-    minValue: 0,
-    maxValue: 100,
-  },
-  {
     id: 'priority-school-index',
     name: 'Priority School Index',
     description: 'Priority index for schools based on aggregate factors',
@@ -86,6 +42,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
     visible: true,
     minValue: 0,
     maxValue: 100,
+    group: 'priority',
   },
   {
     id: 'priority-tower-index',
@@ -97,7 +54,57 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
     visible: true,
     minValue: 0,
     maxValue: 100,
+    group: 'priority',
   },
+  {
+    id: 'heat-index',
+    name: 'Heat Index',
+    description: 'Índice de calor extremo en las escuelas (0-100)',
+    color: '#B80C09',
+    dataPath: '/data/schools_extremeHeat_idx.geojson',
+    property: 'HeatIDX_school_100',
+    visible: true,
+    minValue: 0,
+    maxValue: 100,
+    group: 'other',
+  },
+  {
+    id: 'poverty-index',
+    name: 'Poverty Index',
+    description: 'Índice de pobreza en las escuelas (0-100)',
+    color: '#6B2B06',
+    dataPath: '/data/schools_poverty_idx.geojson',
+    property: 'PovertyIDX_school_100',
+    visible: true,
+    minValue: 0,
+    maxValue: 100,
+    group: 'other',
+  },  
+  {
+    id: 'aggregate-index',
+    name: 'School Aggregate Index',
+    description: 'School aggregate index combining heat and social factors',
+    color: '#921C08',
+    dataPath: '/data/schools_aggregate_idx.geojson',
+    property: 'AggregateIDX_school_100',
+    visible: false,
+    minValue: 0,
+    maxValue: 100,
+    group: 'other',
+  },
+  {
+    id: 'tower-heat-index',
+    name: 'Tower Heat Index',
+    description: 'Extreme heat index for towers',
+    color: '#524632',
+    dataPath: '/data/tower_heat_idx.geojson',
+    property: 'HeatIDX_tower_100',
+    visible: false,
+    minValue: 0,
+    maxValue: 100,
+    group: 'other',
+  }
+  
 ];
 
 const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
@@ -342,7 +349,7 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
             <div className="loading-content">
               <div className="loading-spinner"></div>
               <p className="loading-text">
-                {isLoading ? 'Loading Giga Maps...' : 'Loading school data...'}
+                {isLoading ? 'Loading GIGA ITU...' : 'Loading school data...'}
               </p>
             </div>
           </div>

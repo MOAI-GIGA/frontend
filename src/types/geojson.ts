@@ -91,5 +91,6 @@ export interface LayerConfig {
   visible: boolean;
   minValue: number;
   maxValue: number;
+  group?: 'priority' | 'other';
 }
 
