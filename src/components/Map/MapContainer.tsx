@@ -223,18 +223,18 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
               'interpolate',
               ['linear'],
               ['zoom'],
-              1, 3,
-              5, 5,
-              10, 8,
-              15, 12,
-              20, 16
+              1, 0.5,
+              5, 1.5,
+              10, 3.5,
+              15, 5.5,
+              20, 8.5
             ],
             // Color basado en el valor del índice
             'circle-color': getColorExpression(layer.property),
-            'circle-opacity': 0.7,
-            'circle-stroke-width': 1,
-            'circle-stroke-color': '#ffffff',
-            'circle-stroke-opacity': 0.5,
+            'circle-opacity': 0.9,
+            'circle-stroke-width': 0.5,
+            'circle-stroke-color': getColorExpression(layer.property),
+            'circle-stroke-opacity': 0.2,
           },
           layout: {
             visibility: layer.visible ? 'visible' : 'none'
