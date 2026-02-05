@@ -1,0 +1,376 @@
+import React, { useEffect, useRef, useState } from 'react';
+import maplibregl from 'maplibre-gl';
+import { useGeoJSON } from '../../hooks';
+import { Sidebar, Slider } from '../UI';
+import type { FilterState, LayerConfig } from '../../types';
+
+// Types for map configuration
+interface MapContainerProps {
+  className?: string;
+}
+
+interface MapConfig {
+  style: string;
+  center: [number, number];
+  zoom: number;
+  attributionControl: boolean;
+}
+
+// Función para obtener expresión de color MapLibre
+const getColorExpression = (property: string) => {
+  return [
+    'interpolate',
+    ['linear'],
+    ['get', property],
+    0, '#7CCF35',    // Verde para 0
+    25, '#FFDF20',   // Amarillo para 25
+    50, '#FF8904',   // Naranja para 50
+    75, '#E7180B',   // Rojo para 75
+    100, '#9F0712'   // Granate para 100
+  ];
+};
+
+// Capas disponibles
+const AVAILABLE_LAYERS: LayerConfig[] = [
+  {
+    id: 'heat-index',
+    name: 'Heat Index',
+    description: 'Índice de calor extremo en las escuelas (0-100)',
+    color: '#B80C09',
+    dataPath: '/data/schools_extremeHeat_idx.geojson',
+    property: 'HeatIDX_school_100',
+    visible: true,
+    minValue: 0,
+    maxValue: 100,
+  },
+  {
+    id: 'poverty-index',
+    name: 'Poverty Index',
+    description: 'Índice de pobreza en las escuelas (0-100)',
+    color: '#6B2B06',
+    dataPath: '/data/schools_poverty_idx.geojson',
+    property: 'PovertyIDX_school_100',
+    visible: true,
+    minValue: 0,
+    maxValue: 100,
+  },
+  {
+    id: 'aggregate-index',
+    name: 'School Aggregate Index',
+    description: 'School aggregate index combining heat and social factors',
+    color: '#921C08',
+    dataPath: '/data/schools_aggregate_idx.geojson',
+    property: 'AggregateIDX_school_100',
+    visible: true,
+    minValue: 0,
+    maxValue: 100,
+  },
+  {
+    id: 'tower-heat-index',
+    name: 'Tower Heat Index',
+    description: 'Extreme heat index for towers',
+    color: '#524632',
+    dataPath: '/data/tower_heat_idx.geojson',
+    property: 'HeatIDX_tower_100',
+    visible: true,
+    minValue: 0,
+    maxValue: 100,
+  },
+  {
+    id: 'priority-school-index',
+    name: 'Priority School Index',
+    description: 'Priority index for schools based on aggregate factors',
+    color: '#72311D',
+    dataPath: '/data/schools_priority_idx.geojson',
+    property: 'PriorityIDX_school_100',
+    visible: true,
+    minValue: 0,
+    maxValue: 100,
+  },
+  {
+    id: 'priority-tower-index',
+    name: 'Priority Tower Index',
+    description: 'Priority index for towers based on aggregate factors',
+    color: '#8F7E4F',
+    dataPath: '/data/tower_priority_idx.geojson',
+    property: 'PriorityIDX_tower_100',
+    visible: true,
+    minValue: 0,
+    maxValue: 100,
+  },
+];
+
+const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
+  const mapContainer = useRef<HTMLDivElement | null>(null);
+  const map = useRef<maplibregl.Map | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [mapError, setMapError] = useState<string | null>(null);
+  const [mapLoaded, setMapLoaded] = useState(false);
+  
+  // Estado para controlar las capas visibles
+  const [activeLayers, setActiveLayers] = useState<LayerConfig[]>(AVAILABLE_LAYERS);
+  
+  // Estado para el valor del slider - INICIAR EN 100 (izquierda)
+  const [sliderValue, setSliderValue] = useState<number>(100);
+
+  // Cargar conjuntos de datos GeoJSON
+  const { data: heatData, loading: heatLoading, error: heatError } = 
+    useGeoJSON('/data/schools_extremeHeat_idx.geojson');
+  
+  const { data: povertyData, loading: povertyLoading, error: povertyError } = 
+    useGeoJSON('/data/schools_poverty_idx.geojson');
+
+  // Mapa de datos por tipo
+  const dataMap = {
+    'heat-index': heatData,
+    'poverty-index': povertyData,
+  };
+
+  // Map configuration
+  const mapConfig: MapConfig = {
+    style: 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json',
+    center: [35, -18], // Centrado en Mozambique
+    zoom: 6,
+    attributionControl: false,
+  };
+
+  // Toggle para capas individuales
+  const toggleLayer = (layerId: string) => {
+    setActiveLayers(prev => prev.map(layer => 
+      layer.id === layerId ? { ...layer, visible: !layer.visible } : layer
+    ));
+  };
+
+  // Toggle para todas las capas
+  const toggleAllLayers = (visible: boolean) => {
+    setActiveLayers(prev => prev.map(layer => ({ ...layer, visible })));
+  };
+
+  // Actualizar valor del slider
+  const handleSliderChange = (value: number) => {
+    setSliderValue(value);
+  };
+
+  useEffect(() => {
+    if (!mapContainer.current) return;
+
+    try {
+      map.current = new maplibregl.Map({
+        container: mapContainer.current,
+        style: mapConfig.style,
+        center: mapConfig.center,
+        zoom: mapConfig.zoom,
+        attributionControl: mapConfig.attributionControl,
+      });
+
+      map.current.on('load', () => {
+        console.log('🗺️ Map loaded successfully');
+        setIsLoading(false);
+        setMapError(null);
+        setMapLoaded(true);
+      });
+
+      map.current.on('error', (e) => {
+        console.error('❌ Map error:', e);
+        setMapError('Error loading map. Please check your connection.');
+        setIsLoading(false);
+      });
+
+      window.addEventListener('resize', () => map.current?.resize());
+
+      return () => {
+        window.removeEventListener('resize', () => map.current?.resize());
+        map.current?.remove();
+      };
+    } catch (error) {
+      console.error('❌ Failed to initialize map:', error);
+      setMapError('Failed to initialize map');
+      setIsLoading(false);
+    }
+  }, []);
+
+  // Efecto para añadir capas cuando el mapa y datos estén listos
+  useEffect(() => {
+    if (!mapLoaded || !map.current) return;
+
+    // Añadir capas para cada dataset
+    AVAILABLE_LAYERS.forEach(layer => {
+      const data = dataMap[layer.id as keyof typeof dataMap];
+      if (!data) return;
+
+      const sourceId = `${layer.id}-source`;
+      const layerId = `${layer.id}-layer`;
+
+      // Si la fuente ya existe, actualizar datos
+      if (map.current!.getSource(sourceId)) {
+        const source = map.current!.getSource(sourceId) as maplibregl.GeoJSONSource;
+        source.setData(data);
+      } else {
+        // Crear nueva fuente
+        map.current!.addSource(sourceId, {
+          type: 'geojson',
+          data: data,
+          cluster: false,
+        });
+
+        // Añadir capa con colores basados en el índice
+        map.current!.addLayer({
+          id: layerId,
+          type: 'circle',
+          source: sourceId,
+          paint: {
+            'circle-radius': [
+              'interpolate',
+              ['linear'],
+              ['zoom'],
+              1, 3,
+              5, 5,
+              10, 8,
+              15, 12,
+              20, 16
+            ],
+            // Color basado en el valor del índice
+            'circle-color': getColorExpression(layer.property),
+            'circle-opacity': 0.7,
+            'circle-stroke-width': 1,
+            'circle-stroke-color': '#ffffff',
+            'circle-stroke-opacity': 0.5,
+          },
+          layout: {
+            visibility: layer.visible ? 'visible' : 'none'
+          }
+        });
+
+        console.log(`✅ Added layer: ${layer.name} with color scaling`);
+      }
+    });
+
+    // Enfocar en Mozambique si hay datos
+    const allData = [heatData, povertyData].filter(Boolean);
+    if (allData.length > 0) {
+      const coordinates = allData.flatMap(data => 
+        data.features.map((f: any) => f.geometry.coordinates)
+      );
+      
+      if (coordinates.length > 0) {
+        const bounds = coordinates.reduce((bounds, coord) => {
+          return bounds.extend(coord as [number, number]);
+        }, new maplibregl.LngLatBounds(coordinates[0], coordinates[0]));
+
+        map.current.fitBounds(bounds, {
+          padding: 50,
+          maxZoom: 8,
+        });
+      }
+    }
+  }, [mapLoaded, heatData, povertyData]);
+
+  // Efecto para controlar visibilidad de capas
+  useEffect(() => {
+    if (!map.current) return;
+
+    activeLayers.forEach(layer => {
+      const layerId = `${layer.id}-layer`;
+      if (map.current!.getLayer(layerId)) {
+        map.current!.setLayoutProperty(
+          layerId,
+          'visibility',
+          layer.visible ? 'visible' : 'none'
+        );
+        console.log(`${layer.name} layer ${layer.visible ? 'visible' : 'hidden'}`);
+      }
+    });
+  }, [activeLayers]);
+
+  // Efecto para aplicar filtro del slider a las capas visibles
+  useEffect(() => {
+    if (!map.current) return;
+
+    activeLayers
+      .filter(layer => layer.visible)
+      .forEach(layer => {
+        const layerId = `${layer.id}-layer`;
+        if (map.current!.getLayer(layerId)) {
+          // Aplicar filtro que muestre solo los puntos con valores ENTRE 0 y sliderValue
+          // Como el slider funciona al revés (100 izquierda, 0 derecha), sliderValue es el valor máximo a mostrar
+          map.current!.setFilter(layerId, [
+            'all',
+            ['has', layer.property],
+            ['>=', ['get', layer.property], 0],
+            ['<=', ['get', layer.property], sliderValue]
+          ]);
+        }
+      });
+    
+    console.log(`🎚️ Slider value: ${sliderValue}, showing points with values 0-${sliderValue}`);
+  }, [sliderValue, activeLayers]);
+
+  return (
+    <div className="giga-maps-app">
+      {/* Sidebar - Fixed Left Panel */}
+      <div>
+        <Sidebar 
+          activeLayers={activeLayers}
+          onToggleLayer={toggleLayer}
+          onToggleAllLayers={toggleAllLayers}
+          heatLayerVisible={activeLayers.some(l => l.id === 'heat-index' && l.visible)}
+          onToggleHeatLayer={() => toggleLayer('heat-index')}
+        />
+      </div>
+
+      {/* Map Container - Main Area */}
+      <div className="map-container">
+        <div
+          ref={mapContainer}
+          className="map-canvas"
+        />
+        
+        {/* Slider en el centro inferior */}
+        <Slider
+          value={sliderValue}
+          onChange={handleSliderChange}
+          min={0}
+          max={100}
+          step={1}
+          title="Index Value Filter"
+          showLabels={true}
+        />
+        
+        {/* Loading Overlay */}
+        {(isLoading || heatLoading || povertyLoading) && (
+          <div className="loading-overlay">
+            <div className="loading-content">
+              <div className="loading-spinner"></div>
+              <p className="loading-text">
+                {isLoading ? 'Loading Giga Maps...' : 'Loading school data...'}
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* Error Overlay */}
+        {(mapError || heatError || povertyError) && (
+          <div className="error-overlay">
+            <div className="error-content">
+              <div className="error-icon">⚠️</div>
+              <p className="error-title">
+                Unable to load {mapError ? 'map' : 'data'}
+              </p>
+              <p className="error-message">
+                {mapError || heatError || povertyError}
+              </p>
+              <button
+                onClick={() => window.location.reload()}
+                className="error-button"
+              >
+                Reload
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default MapContainer;

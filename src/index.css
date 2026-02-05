@@ -1,0 +1,689 @@
+/* Maplibre GL CSS - Must be imported first */
+@import 'maplibre-gl/dist/maplibre-gl.css';
+
+/* Tailwind CSS */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Global styles for the map application */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
+  min-height: 100vh;
+  overflow: hidden;
+}
+
+#root {
+  height: 100vh;
+  width: 100vw;
+}
+
+/* Componente principal de la aplicación */
+.giga-maps-app {
+  display: flex;
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  background-color: #0a0e1a;
+}
+
+/* Sidebar izquierdo */
+.giga-maps-sidebar {
+  height: 100vh;
+  width: 280px;
+  background-color: #1a1d29;
+  border-right: 1px solid #2d3748;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.sidebar-header {
+  padding: 24px;
+  border-bottom: 1px solid #2d3748;
+  background-color: #0f1419;
+}
+
+.sidebar-title {
+  color: white;
+  font-size: 20px;
+  font-weight: bold;
+  margin: 0 0 4px 0;
+}
+
+.sidebar-subtitle {
+  color: #9ca3af;
+  font-size: 14px;
+  margin: 0;
+}
+
+.sidebar-content {
+  flex: 1;
+  padding: 24px;
+  overflow-y: auto;
+}
+
+.sidebar-footer {
+  padding: 24px;
+  border-top: 1px solid #2d3748;
+}
+
+/* Toggle de capa de calor */
+.heat-layer-toggle {
+  margin-bottom: 32px;
+}
+
+.toggle-container {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+}
+
+.toggle-label {
+  color: white;
+  font-weight: 500;
+  font-size: 16px;
+}
+
+.toggle-description {
+  color: #9ca3af;
+  font-size: 14px;
+  margin: 4px 0 0 0;
+}
+
+.toggle-switch {
+  margin-left: 16px;
+}
+
+.toggle-switch-track {
+  width: 48px;
+  height: 24px;
+  border-radius: 12px;
+  transition: background-color 0.2s;
+  position: relative;
+}
+
+.toggle-switch-track.active {
+  background-color: #2563eb;
+}
+
+.toggle-switch-track.inactive {
+  background-color: #4b5563;
+}
+
+.toggle-switch-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  background-color: white;
+  border-radius: 10px;
+  transition: transform 0.2s;
+}
+
+.toggle-switch-thumb.active {
+  transform: translateX(24px);
+}
+
+.toggle-switch-thumb.inactive {
+  transform: translateX(0);
+}
+
+/* Leyenda de conectividad */
+.connectivity-legend {
+  background-color: #0f1419;
+  border-radius: 8px;
+  padding: 16px;
+}
+
+.legend-title {
+  color: white;
+  font-weight: 500;
+  font-size: 14px;
+  margin: 0 0 16px 0;
+}
+
+.legend-items {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.connectivity-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+}
+
+.connectivity-dot.connected {
+  background-color: #10b981;
+}
+
+.connectivity-dot.not-connected {
+  background-color: #ef4444;
+}
+
+.connectivity-dot.unknown {
+  background-color: #0f0bf5;
+}
+
+.legend-text {
+  color: #d1d5db;
+  font-size: 14px;
+}
+
+.sidebar-footer-text {
+  color: #9ca3af;
+  font-size: 12px;
+  text-align: center;
+  margin: 0;
+}
+
+.sidebar-copyright {
+  color: #6b7280;
+  font-size: 12px;
+  text-align: center;
+  margin: 4px 0 0 0;
+}
+
+/* Contenedor del mapa */
+.map-container {
+  flex: 1;
+  position: relative;
+}
+
+.map-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 100vh;
+}
+
+/* Panel de filtros */
+.filter-panel {
+  position: absolute;
+  bottom: 16px;
+  right: 16px;
+  background-color: rgba(0, 0, 0, 0.85);
+  color: white;
+  border-radius: 8px;
+  padding: 16px;
+  max-width: 20rem;
+  z-index: 20;
+  border: 1px solid rgba(0, 255, 255, 0.3);
+}
+
+.filter-panel-header {
+  margin-bottom: 16px;
+}
+
+.filter-panel-title {
+  font-size: 14px;
+  font-weight: bold;
+  color: #00ffff;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.filter-panel-divider {
+  height: 2px;
+  background: linear-gradient(to right, #00ffff, transparent);
+  margin-top: 8px;
+  opacity: 0.5;
+}
+
+.filter-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.filter-button {
+  width: 100%;
+  padding: 8px 16px;
+  border-radius: 6px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  transition: all 0.2s;
+  border: none;
+}
+
+.filter-button.active.connected {
+  background-color: #10b981;
+  opacity: 1;
+}
+
+.filter-button.active.not_connected {
+  background-color: #ef4444;
+  opacity: 1;
+}
+
+.filter-button.active.unknown {
+  background-color: #6b7280;
+  opacity: 1;
+}
+
+.filter-button.inactive {
+  background-color: #1f2937;
+  opacity: 0.5;
+}
+
+.filter-button-content {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.filter-button-icon {
+  font-size: 18px;
+}
+
+.filter-button-label {
+  font-size: 14px;
+}
+
+.filter-button-status {
+  font-size: 12px;
+  background-color: rgba(0, 0, 0, 0.4);
+  padding: 4px 8px;
+  border-radius: 4px;
+}
+
+.filter-panel-info {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid #374151;
+}
+
+.filter-panel-counter {
+  font-size: 12px;
+  color: #9ca3af;
+  text-align: center;
+}
+
+/* Overlays */
+.loading-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: #111827;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+}
+
+.loading-content {
+  text-align: center;
+}
+
+.loading-spinner {
+  animation: spin 1s linear infinite;
+  border-radius: 50%;
+  height: 48px;
+  width: 48px;
+  border: 2px solid transparent;
+  border-bottom-color: #60a5fa;
+  margin: 0 auto 16px;
+}
+
+.loading-text {
+  color: white;
+  font-size: 18px;
+}
+
+.error-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: #111827;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+}
+
+.error-content {
+  text-align: center;
+  padding: 24px;
+}
+
+.error-icon {
+  color: #f87171;
+  font-size: 20px;
+  margin-bottom: 16px;
+}
+
+.error-title {
+  color: white;
+  font-size: 18px;
+  margin-bottom: 8px;
+}
+
+.error-message {
+  color: #d1d5db;
+  font-size: 14px;
+}
+
+.error-button {
+  margin-top: 16px;
+  padding: 8px 16px;
+  background-color: #2563eb;
+  color: white;
+  border-radius: 6px;
+  border: none;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.error-button:hover {
+  background-color: #1d4ed8;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* Global Slider Container */
+.global-slider-container {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background-color: rgba(26, 29, 41, 0.95);
+  border-radius: 12px;
+  padding: 16px 24px;
+  min-width: 450px;
+  z-index: 10;
+  border: 1px solid #2d3748;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(4px);
+}
+
+.slider-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.slider-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  margin-bottom: 0px;
+}
+
+.slider-title {
+  color: white;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.slider-value-display {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.slider-value {
+  color: #00ffff;
+  font-size: 18px;
+  font-weight: bold;
+  background-color: rgba(0, 255, 255, 0.1);
+  padding: 4px 12px;
+  border-radius: 20px;
+  border: 1px solid #00ffff;
+  min-width: 40px;
+  text-align: center;
+}
+
+.slider-color-indicator {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.slider-track-container {
+  position: relative;
+  width: 100%;
+  margin: 12px 0;
+}
+
+.global-slider {
+  width: 100%;
+  height: 6px;
+  -webkit-appearance: none;
+  appearance: none;
+  outline: none;
+  border-radius: 3px;
+  margin: 0;
+  position: relative;
+  z-index: 2;
+}
+
+.global-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: white;
+  border: 3px solid #2563eb;
+  cursor: pointer;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+  transition: all 0.2s;
+  position: relative;
+  z-index: 3;
+}
+
+.global-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.1);
+  box-shadow: 0 2px 15px rgba(0, 0, 0, 0.4);
+}
+
+.global-slider::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: white;
+  border: 3px solid #2563eb;
+  cursor: pointer;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+}
+
+.slider-thumb-tooltip {
+  position: absolute;
+  top: -35px;
+  transform: translateX(-50%);
+  background-color: #2563eb;
+  color: white;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: bold;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.slider-thumb-tooltip::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border-width: 4px;
+  border-style: solid;
+  border-color: #2563eb transparent transparent transparent;
+}
+
+.slider-labels {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  
+}
+
+.slider-labels span {
+  color: #9ca3af;
+  font-size: 11px;
+  font-weight: 500;
+  width: 20%;
+  text-align: 
+}
+
+.slider-description {
+  color: #9ca3af;
+  font-size: 12px;
+  margin-top: 12px;
+  text-align: center;
+}
+
+/* Leyenda de escala de colores mejorada */
+.connectivity-legend .legend-items {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.connectivity-legend .legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.connectivity-legend .legend-text {
+  font-size: 12px;
+  color: #d1d5db;
+}
+
+/* ... código CSS existente ... */
+
+/* Estilos específicos para el track del slider */
+.global-slider::-webkit-slider-runnable-track {
+  width: 100%;
+  height: 6px;
+  background: linear-gradient(to right, 
+    #9F0712 0%,       /* Granate para 100 (izquierda) */
+    #E7180B 25%,      /* Rojo para 75 */
+    #FF8904 50%,      /* Naranja para 50 */
+    #FFDF20 75%,      /* Amarillo para 25 */
+    #7CCF35 100%      /* Verde para 0 (derecha) */
+  );
+  border-radius: 3px;
+  border: none;
+}
+
+.global-slider::-moz-range-track {
+  width: 100%;
+  height: 6px;
+  background: linear-gradient(to right, 
+    #9F0712 0%,       /* Granate para 100 (izquierda) */
+    #E7180B 25%,      /* Rojo para 75 */
+    #FF8904 50%,      /* Naranja para 50 */
+    #FFDF20 75%,      /* Amarillo para 25 */
+    #7CCF35 100%      /* Verde para 0 (derecha) */
+  );
+  border-radius: 3px;
+  border: none;
+}
+
+.global-slider::-ms-track {
+  width: 100%;
+  height: 6px;
+  background: transparent;
+  border-color: transparent;
+  color: transparent;
+}
+
+.global-slider::-ms-fill-lower {
+  background: linear-gradient(to right, 
+    #9F0712 0%,       /* Granate para 100 (izquierda) */
+    #E7180B 25%,      /* Rojo para 75 */
+    #FF8904 50%,      /* Naranja para 50 */
+    #FFDF20 75%,      /* Amarillo para 25 */
+    #7CCF35 100%      /* Verde para 0 (derecha) */
+  );
+  border-radius: 3px;
+}
+
+.global-slider::-ms-fill-upper {
+  background: #374151;
+  border-radius: 3px;
+}
+
+/* Asegurar que el input tenga un fondo para cubrir el track nativo */
+.global-slider {
+  width: 100%;
+  height: 6px;
+  -webkit-appearance: none;
+  appearance: none;
+  outline: none;
+  border-radius: 3px;
+  margin: 0;
+  position: relative;
+  z-index: 2;
+  background: transparent; /* Hacerlo transparente para que se vea el track */
+}
+
+/* Mejorar el thumb del slider */
+.global-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: white;
+  border: 3px solid #2563eb;
+  cursor: pointer;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+  transition: all 0.2s;
+  position: relative;
+  z-index: 3;
+}
+
+.global-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.1);
+  box-shadow: 0 2px 15px rgba(0, 0, 0, 0.4);
+}
+
+.global-slider::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: white;
+  border: 3px solid #2563eb;
+  cursor: pointer;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+}
+
+/* ... resto del código CSS ... */
