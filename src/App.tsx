@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { MapContainer } from './components/Map';
 import { LoginModal } from './components/UI';
 
@@ -17,7 +17,7 @@ function App() {
     }
   }, []);
 
-  const handleLogin = (username: string, password: string) => {
+  const handleLogin = (username: string) => {
 
     localStorage.setItem('giga-auth', 'true');
     localStorage.setItem('giga-user', username);
