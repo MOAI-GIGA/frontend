@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 
 interface ConnectivityFilterProps {
   connected: boolean;
@@ -6,6 +6,7 @@ interface ConnectivityFilterProps {
   unknown: boolean;
   onChange: (filters: { connected: boolean; notConnected: boolean; unknown: boolean }) => void;
   title?: string;
+  connectivityData?: any;
 }
 
 const ConnectivityFilter: React.FC<ConnectivityFilterProps> = ({
@@ -14,7 +15,29 @@ const ConnectivityFilter: React.FC<ConnectivityFilterProps> = ({
   unknown,
   onChange,
   title = 'Connectivity Filter',
+  connectivityData,
 }) => {
+
+  // Calcular conteos de conectividad
+  const connectivityCounts = useMemo(() => {
+    if (!connectivityData?.features) {
+      return { connected: 0, notConnected: 0, unknown: 0, total: 0 };
+    }
+
+    const counts = connectivityData.features.reduce(
+      (acc: any, feature: any) => {
+        const status = feature.properties?.connectivity_status;
+        if (status === 'connected') acc.connected++;
+        else if (status === 'not_connected') acc.notConnected++;
+        else if (status === 'unknown') acc.unknown++;
+        acc.total++;
+        return acc;
+      },
+      { connected: 0, notConnected: 0, unknown: 0, total: 0 }
+    );
+
+    return counts;
+  }, [connectivityData]);
 
   const handleFilterChange = (filterType: 'connected' | 'notConnected' | 'unknown', checked: boolean) => {
     const newFilters = {
@@ -40,13 +63,17 @@ const ConnectivityFilter: React.FC<ConnectivityFilterProps> = ({
   };
 
   const getConnectivityLabel = (type: 'connected' | 'notConnected' | 'unknown') => {
+    const count = type === 'connected' ? connectivityCounts.connected :
+                  type === 'notConnected' ? connectivityCounts.notConnected : 
+                  connectivityCounts.unknown;
+    
     switch (type) {
       case 'connected':
-        return 'Connected';
+        return `Connected (${count})`;
       case 'notConnected':
-        return 'Not Connected';
+        return `Not Connected (${count})`;
       case 'unknown':
-        return 'Unknown';
+        return `Unknown (${count})`;
       default:
         return '';
     }
@@ -102,7 +129,11 @@ const ConnectivityFilter: React.FC<ConnectivityFilterProps> = ({
         </div>
         
         <p className="connectivity-description">
-          Filter schools by connectivity status
+          Total schools: {connectivityCounts.total} | Showing: {(
+            (connected ? connectivityCounts.connected : 0) +
+            (notConnected ? connectivityCounts.notConnected : 0) +
+            (unknown ? connectivityCounts.unknown : 0)
+          )}
         </p>
       </div>
     </div>

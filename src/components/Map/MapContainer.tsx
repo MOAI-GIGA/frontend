@@ -149,11 +149,13 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
   
   const { data: povertyData, loading: povertyLoading, error: povertyError } = 
     useGeoJSON('/data/School_IDX_Poverty.geojson');
-
+  const { data: connectivityData, loading: connectivityLoading, error: connectivityError } = 
+    useGeoJSON('/data/schools_connectivity_idx.geojson');
   // Mapa de datos por tipo
   const dataMap = {
     'heat-index': heatData,
     'poverty-index': povertyData,
+    'connectivity': connectivityData,
   };
 
   // Map configuration - usar estilo dinámico
@@ -204,7 +206,7 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
     if (!map.current) return;
     
     // Obtener todas las capas visibles con datos
-    const allData = [heatData, povertyData].filter(Boolean);
+    const allData = [heatData, povertyData, connectivityData].filter(Boolean);
     if (allData.length > 0) {
       const coordinates = allData.flatMap(data => 
         data && data.features.map((f: any) => f.geometry.coordinates)
@@ -331,7 +333,7 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
     });
 
     // Enfocar en Mozambique si hay datos
-    const allData = [heatData, povertyData].filter(Boolean);
+    const allData = [heatData, povertyData, connectivityData].filter(Boolean);
     if (allData.length > 0) {
       const coordinates = allData.flatMap(data => 
         data && data.features.map((f: any) => f.geometry.coordinates)
@@ -348,7 +350,7 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
         });
       }
     }
-  }, [mapLoaded, heatData, povertyData, currentMapStyle]);
+  }, [mapLoaded, heatData, povertyData, connectivityData, currentMapStyle]);
 
   // Efecto para controlar visibilidad de capas
   useEffect(() => {
@@ -367,17 +369,16 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
     });
   }, [activeLayers]);
 
-  // Efecto para aplicar filtro del slider a las capas visibles
+  // Efecto para aplicar filtro del slider a las capas visibles (sin conectividad)
   useEffect(() => {
     if (!map.current) return;
 
     activeLayers
-      .filter(layer => layer.visible)
+      .filter(layer => layer.visible && layer.layer !== 'school') // Solo capas que no son escuelas (torres)
       .forEach(layer => {
         const layerId = `${layer.id}-layer`;
         if (map.current!.getLayer(layerId)) {
           // Aplicar filtro que muestre solo los puntos con valores ENTRE 0 y sliderValue
-          // Como el slider funciona al revés (100 izquierda, 0 derecha), sliderValue es el valor máximo a mostrar
           map.current!.setFilter(layerId, [
             'all',
             ['has', layer.property],
@@ -387,9 +388,58 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
         }
       });
     
-    console.log(`🎚️ Slider value: ${sliderValue}, showing points with values 0-${sliderValue}`);
+    console.log(`🎚️ Slider value: ${sliderValue}, applied to non-school layers`);
   }, [sliderValue, activeLayers]);
+  // Efecto para aplicar filtros de conectividad a todas las capas visibles
+  useEffect(() => {
+    if (!map.current || !connectivityData) return;
 
+    // Aplicar filtros de conectividad a todas las capas de escuelas visibles
+    activeLayers
+      .filter(layer => layer.visible && layer.layer === 'school')
+      .forEach(layer => {
+        const layerId = `${layer.id}-layer`;
+        if (!map.current!.getLayer(layerId)) return;
+
+        // Crear filtro basado en los estados seleccionados
+        const connectivityConditions = [];
+        if (connectivityFilters.connected) {
+          connectivityConditions.push(['==', ['get', 'connectivity_status'], 'connected']);
+        }
+        if (connectivityFilters.notConnected) {
+          connectivityConditions.push(['==', ['get', 'connectivity_status'], 'not_connected']);
+        }
+        if (connectivityFilters.unknown) {
+          connectivityConditions.push(['==', ['get', 'connectivity_status'], 'unknown']);
+        }
+
+        // Combinar con filtro de slider existente
+        const sliderFilter = [
+          'all',
+          ['has', layer.property],
+          ['>=', ['get', layer.property], 0],
+          ['<=', ['get', layer.property], sliderValue]
+        ];
+
+        // Si no hay condiciones de conectividad seleccionadas, ocultar todos los puntos
+        if (connectivityConditions.length === 0) {
+          map.current!.setFilter(layerId, ['==', ['get', 'connectivity_status'], 'none']);
+        } else {
+          const connectivityFilter = connectivityConditions.length === 1 
+            ? connectivityConditions[0]
+            : ['any', ...connectivityConditions];
+          
+          // Combinar filtros de slider y conectividad
+          map.current!.setFilter(layerId, ['all', sliderFilter, connectivityFilter]);
+        }
+      });
+
+    console.log(`🔗 Connectivity filters applied:`, {
+      connected: connectivityFilters.connected,
+      notConnected: connectivityFilters.notConnected, 
+      unknown: connectivityFilters.unknown
+    });
+  }, [connectivityFilters, activeLayers, sliderValue, connectivityData]);
   return (
     <div className={`giga-maps-app ${className}`}>
       {/* Sidebar - Fixed Left Panel */}
@@ -435,10 +485,11 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
           notConnected={connectivityFilters.notConnected}
           unknown={connectivityFilters.unknown}
           onChange={handleConnectivityChange}
+          connectivityData={connectivityData}
         />
         
         {/* Loading Overlay */}
-        {(isLoading || heatLoading || povertyLoading) && (
+        {(isLoading || heatLoading || povertyLoading || connectivityLoading) && (
           <div className="loading-overlay">
             <div className="loading-content">
               <div className="loading-spinner"></div>
@@ -450,7 +501,7 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
         )}
 
         {/* Error Overlay */}
-        {(mapError || heatError || povertyError) && (
+        {(mapError || heatError || povertyError || connectivityError) && (
           <div className="error-overlay">
             <div className="error-content">
               <div className="error-icon">⚠️</div>
@@ -458,7 +509,7 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
                 Unable to load {mapError ? 'map' : 'data'}
               </p>
               <p className="error-message">
-                {mapError || heatError || povertyError}
+                {mapError || heatError || povertyError || connectivityError}
               </p>
               <button
                 onClick={() => window.location.reload()}
