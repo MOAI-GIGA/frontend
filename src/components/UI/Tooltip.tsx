@@ -115,7 +115,7 @@ const Tooltip: React.FC<TooltipProps> = ({ school, position, onClose }) => {
             {/* Heat Index */}
             {school.heatIndex !== undefined && (
               <>
-                <span className="tooltip-label">Heat Index:</span>
+                <span className="tooltip-label">Extreme Heat Index:</span>
                 <div className="tooltip-value-with-color">
                   <span className="tooltip-value">{formatValue(school.heatIndex)}</span>
                   <div 

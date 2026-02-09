@@ -60,7 +60,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
   },
   {
     id: 'heat-index',
-    name: 'Heat Index',
+    name: 'Extreme Heat Index',
     description: 'Índice de calor extremo en las escuelas (0-100)',
     color: '#B80C09',
     dataPath: '/data/schools_extremeHeat_idx.geojson',
@@ -76,8 +76,8 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
     name: 'Poverty Index',
     description: 'Índice de pobreza en las escuelas (0-100)',
     color: '#6B2B06',
-    dataPath: '/data/schools_poverty_idx.geojson',
-    property: 'PovertyIDX_school_100',
+    dataPath: '/data/School_IDX_Poverty.geojson',
+    property: 'PovertyMPI_IDX_100',
     visible: true,
     minValue: 0,
     maxValue: 100,
@@ -148,7 +148,7 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
     useGeoJSON('/data/schools_extremeHeat_idx.geojson');
   
   const { data: povertyData, loading: povertyLoading, error: povertyError } = 
-    useGeoJSON('/data/schools_poverty_idx.geojson');
+    useGeoJSON('/data/School_IDX_Poverty.geojson');
 
   // Mapa de datos por tipo
   const dataMap = {

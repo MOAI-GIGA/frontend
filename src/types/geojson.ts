@@ -63,7 +63,7 @@ export interface SchoolProperties {
   
   // Índices por capa
   heatIndex?: number;       // HeatIDX_school_100
-  povertyIndex?: number;    // PovertyIDX_school_100
+  PovertyMPI_IDX_100?: number;    // PovertyMPI_IDX_100
   aggregateIndex?: number;  // AggregateIDX_school_100
   towerHeatIndex?: number;  // HeatIDX_tower_100
   prioritySchoolIndex?: number;  // PriorityIDX_school_100
