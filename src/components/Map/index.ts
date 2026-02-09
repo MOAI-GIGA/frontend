@@ -1,1 +1,1 @@
-export { default as MapContainer } from './MapContainerNew';
+export { default as MapContainer } from './MapContainer';

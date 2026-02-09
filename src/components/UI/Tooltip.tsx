@@ -8,7 +8,7 @@ interface TooltipProps {
   onClose: () => void;
 }
 
-const Tooltip: React.FC<TooltipProps> = ({ school, activeLayers, position, onClose }) => {
+const Tooltip: React.FC<TooltipProps> = ({ school, position, onClose }) => {
   // Función para formatear valores
   const formatValue = (value?: number): string => {
     if (value === undefined || value === null) return 'N/A';

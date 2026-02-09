@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import maplibregl from 'maplibre-gl';
 import { useGeoJSON } from '../../hooks';
 import { Sidebar, Slider } from '../UI';
-import type { FilterState, LayerConfig } from '../../types';
+import type { LayerConfig } from '../../types';
 
 // Types for map configuration
 interface MapContainerProps {
@@ -13,7 +13,7 @@ interface MapConfig {
   style: string;
   center: [number, number];
   zoom: number;
-  attributionControl: boolean;
+  attributionControl: false | maplibregl.AttributionControlOptions | undefined;
 }
 
 // Función para obtener expresión de color MapLibre
@@ -237,10 +237,10 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
               20, 8.5
             ],
             // Color basado en el valor del índice
-            'circle-color': getColorExpression(layer.property),
+            'circle-color': getColorExpression(layer.property) as any,
             'circle-opacity': 0.9,
             'circle-stroke-width': 0.5,
-            'circle-stroke-color': getColorExpression(layer.property),
+            'circle-stroke-color': getColorExpression(layer.property) as any,
             'circle-stroke-opacity': 0.2,
           },
           layout: {
@@ -256,7 +256,7 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
     const allData = [heatData, povertyData].filter(Boolean);
     if (allData.length > 0) {
       const coordinates = allData.flatMap(data => 
-        data.features.map((f: any) => f.geometry.coordinates)
+        data && data.features.map((f: any) => f.geometry.coordinates)
       );
       
       if (coordinates.length > 0) {
@@ -313,7 +313,7 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
   }, [sliderValue, activeLayers]);
 
   return (
-    <div className="giga-maps-app">
+    <div className={`giga-maps-app ${className}`}>
       {/* Sidebar - Fixed Left Panel */}
       <div>
         <Sidebar 

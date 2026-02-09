@@ -1,4 +1,3 @@
-import React from 'react';
 import MapContainer from './components/Map/MapContainer';
 
 function App() {

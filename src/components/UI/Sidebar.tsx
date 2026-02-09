@@ -22,9 +22,7 @@ interface SidebarProps {
 const Sidebar: React.FC<SidebarProps> = ({ 
   activeLayers, 
   onToggleLayer,
-  onToggleAllLayers,
-  heatLayerVisible,
-  onToggleHeatLayer 
+  onToggleAllLayers, 
 }) => {
 
   const [moreLayersExpanded, setMoreLayersExpanded] = useState(true);
