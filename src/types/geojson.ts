@@ -92,5 +92,6 @@ export interface LayerConfig {
   minValue: number;
   maxValue: number;
   group?: 'priority' | 'other';
+  layer?: 'school' | 'tower' | 'other';
 }
 

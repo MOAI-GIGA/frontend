@@ -59,13 +59,7 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onLogin, onClose }) => 
       <div className="login-modal-container">
         <div className="login-modal-header">
           <h2 className="login-modal-title">GIGA ITU | MOAI Access</h2>
-          <button 
-            className="login-modal-close" 
-            onClick={handleClose}
-            aria-label="Cerrar"
-          >
-            ×
-          </button>
+          
         </div>
 
         <form onSubmit={handleSubmit} className="login-modal-form">

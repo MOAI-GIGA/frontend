@@ -43,6 +43,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
     minValue: 0,
     maxValue: 100,
     group: 'priority',
+    layer: 'school',
   },
   {
     id: 'priority-tower-index',
@@ -55,6 +56,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
     minValue: 0,
     maxValue: 100,
     group: 'priority',
+    layer: 'tower',
   },
   {
     id: 'heat-index',
@@ -67,6 +69,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
     minValue: 0,
     maxValue: 100,
     group: 'other',
+    layer: 'school',
   },
   {
     id: 'poverty-index',
@@ -79,6 +82,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
     minValue: 0,
     maxValue: 100,
     group: 'other',
+    layer: 'school',
   },  
   {
     id: 'aggregate-index',
@@ -91,6 +95,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
     minValue: 0,
     maxValue: 100,
     group: 'other',
+    layer: 'school',
   },
   {
     id: 'tower-heat-index',
@@ -103,6 +108,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
     minValue: 0,
     maxValue: 100,
     group: 'other',
+    layer: 'tower',
   }
   
 ];
