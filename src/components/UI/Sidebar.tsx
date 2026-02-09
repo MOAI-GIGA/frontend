@@ -1,4 +1,5 @@
-import React, { useState} from 'react';
+import React, { useState } from 'react';
+import { MdCellTower, MdSchool, MdLayers, MdMenu, MdExpandMore, MdExpandLess } from 'react-icons/md';
 
 interface LayerConfig {
   id: string;
@@ -9,6 +10,7 @@ interface LayerConfig {
   minValue: number;
   maxValue: number;
   group?: 'priority' | 'other';
+  layer?: 'school' | 'tower' | 'other';
 }
 
 interface SidebarProps {
@@ -26,178 +28,183 @@ const Sidebar: React.FC<SidebarProps> = ({
 }) => {
 
   const [moreLayersExpanded, setMoreLayersExpanded] = useState(true);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   const priorityLayers = activeLayers.filter(layer => layer.group === 'priority');
   const otherLayers = activeLayers.filter(layer => layer.group === 'other');
 
+  const getLayerIcon = (layer: LayerConfig) => {
+    const iconClass = `layer-icon ${layer.visible ? 'active' : 'inactive'}`;
+    
+    if (layer.layer === 'school') {
+      return <MdSchool className={iconClass} />;
+    }
+    if (layer.layer === 'tower') {
+      return <MdCellTower className={iconClass} />;
+    }
+    return <MdLayers className={iconClass} />; // Default a layers icon
+  };
+
   return (
-    <div className="giga-maps-sidebar">
-      {/* Header */}
-      <div className="sidebar-header">
-        <h2 className="sidebar-title">
-          GIGA ITU
-        </h2>
-        <p className="sidebar-subtitle">
-          UNICEF Project Connect
-        </p>
-      </div>
+    <div className={`giga-maps-sidebar ${sidebarCollapsed ? 'sidebar-collapsed' : 'sidebar-expanded'}`}>
+      
+      {/* Sidebar colapsado - Solo icono pequeño en esquina superior izquierda */}
+      {sidebarCollapsed && (
+        <button 
+          className="sidebar-collapsed-toggle"
+          onClick={() => setSidebarCollapsed(false)}
+          title="Expandir sidebar"
+        >
+          <MdMenu size={16} />
+        </button>
+      )}
 
-      {/* Controls */}
-      <div className="sidebar-content">
-        
+      {/* Sidebar expandido - Contenido completo */}
+      {!sidebarCollapsed && (
+        <div className="sidebar-expanded-content">
+          {/* Header con botón de cerrar */}
+          <div className="sidebar-header">
+            <div className="sidebar-header-content">
+              <h2 className="sidebar-title">GIGA ITU</h2>
+              <p className="sidebar-subtitle">UNICEF Project Connect</p>
+            </div>
+            <button 
+              className="sidebar-close-button"
+              onClick={() => setSidebarCollapsed(true)}
+              title="Colapsar sidebar"
+            >
+              ×
+            </button>
+          </div>
 
-        {/* Toggles para PRIORITY LAYERS - Siempre visibles */}
-        <div className="layer-toggles" style={{ marginBottom: '24px' }}>
-          <h3 className="legend-title" style={{ marginBottom: '16px' }}>
-            Priority layers
-          </h3>
-          
-          {priorityLayers.map((layer) => (
-            <div key={layer.id} className="heat-layer-toggle" style={{ marginBottom: '16px' }}>
-              <label className="toggle-container" style={{ cursor: 'pointer' }}>
-                {/* Toggle Switch */}
-                <div className="toggle-switch">
-                  <input
-                    type="checkbox"
-                    checked={layer.visible}
-                    onChange={() => onToggleLayer(layer.id)}
-                    style={{ display: 'none' }}
-                  />
-                  <div className={`toggle-switch-track ${layer.visible ? 'active' : 'inactive'}`}>
-                    <div className={`toggle-switch-thumb ${layer.visible ? 'active' : 'inactive'}`} />
+          {/* Controls con scroll */}
+          <div className="sidebar-scrollable-content">
+            
+            {/* Toggles para PRIORITY LAYERS */}
+            <div className="layer-section">
+              <h3 className="section-title">Priority layers</h3>
+              
+              {priorityLayers.map((layer) => (
+                <div key={layer.id} className="layer-item">
+                  <div className="layer-toggle" onClick={() => onToggleLayer(layer.id)}>
+                    
+                    {/* Icono de la capa */}
+                    <div className={`layer-icon-container ${layer.visible ? 'active' : ''}`}>
+                      {getLayerIcon(layer)}
+                    </div>
+                    
+                    {/* Información de la capa */}
+                    <div className="layer-info">
+                      <span className="layer-name">{layer.name}</span>
+                      <p className="layer-description">{layer.description}</p>
+                    </div>
+                    
+                    
+                    
+                    {/* Toggle Switch */}
+                    <div className="toggle-switch">
+                      <input
+                        type="checkbox"
+                        checked={layer.visible}
+                        onChange={() => {}} // Controlado por el div
+                        className="toggle-input"
+                      />
+                      <div className={`toggle-track ${layer.visible ? 'active' : 'inactive'}`}>
+                        <div className={`toggle-thumb ${layer.visible ? 'active' : 'inactive'}`} />
+                      </div>
+                    </div>
                   </div>
                 </div>
-                
-                {/* Layer Info */}
-                <div style={{ marginLeft: '12px', flex: 1 }}>
-                  <span className="toggle-label" style={{ color: 'white', fontSize: '14px', fontWeight: 500 }}>
-                    {layer.name}
-                  </span>
-                  <p className="toggle-description" style={{ color: '#9ca3af', fontSize: '12px', margin: '2px 0 0 0' }}>
-                    {layer.description}
-                  </p>
-                </div>
-                
-                {/* Color indicator */}
-                <div 
-                  className="connectivity-dot" 
-                  style={{ 
-                    backgroundColor: layer.color,
-                    marginLeft: '12px',
-                    width: '12px',
-                    height: '12px'
-                  }} 
-                />
-              </label>
+              ))}
             </div>
-          ))}
-        </div>
 
-        {/* Toggles para MORE LAYERS - Sección desplegable (siempre expandida por defecto) */}
-        <div className="layer-toggles" style={{ marginBottom: '24px' }}>
-          <div 
-            style={{ 
-              display: 'flex', 
-              justifyContent: 'space-between', 
-              alignItems: 'center', 
-              cursor: 'pointer',
-              marginBottom: '16px'
-            }}
-            onClick={() => setMoreLayersExpanded(!moreLayersExpanded)}
-          >
-            <h3 className="legend-title" style={{ margin: 0 }}>
-              More layers
-            </h3>
-            <span style={{ color: '#9ca3af', fontSize: '20px' }}>
-              {moreLayersExpanded ? '−' : '+'}
-            </span>
-          </div>
-          
-          {/* Contenido desplegable - Siempre visible según tu requerimiento */}
-          <div style={{ display: moreLayersExpanded ? 'block' : 'none' }}>
-            {otherLayers.map((layer) => (
-              <div key={layer.id} className="heat-layer-toggle" style={{ marginBottom: '16px' }}>
-                <label className="toggle-container" style={{ cursor: 'pointer' }}>
-                  {/* Toggle Switch */}
+            {/* Toggles para MORE LAYERS */}
+            <div className="layer-section">
+              <div 
+                className="section-header-expandable"
+                onClick={() => setMoreLayersExpanded(!moreLayersExpanded)}
+              >
+                <h3 className="section-title">More layers</h3>
+                {moreLayersExpanded ? <MdExpandLess size={20} /> : <MdExpandMore size={20} />}
+              </div>
+              
+              <div className={`expandable-layers ${moreLayersExpanded ? 'expanded' : 'collapsed'}`}>
+                {otherLayers.map((layer) => (
+                  <div key={layer.id} className="layer-item">
+                    <div className="layer-toggle" onClick={() => onToggleLayer(layer.id)}>
+                      
+                      {/* Icono de la capa */}
+                      <div className={`layer-icon-container ${layer.visible ? 'active' : ''}`}>
+                        {getLayerIcon(layer)}
+                      </div>
+                      
+                      {/* Información de la capa */}
+                      <div className="layer-info">
+                        <span className="layer-name">{layer.name}</span>
+                        <p className="layer-description">{layer.description}</p>
+                      </div>
+                      
+                      
+                      
+                      {/* Toggle Switch */}
+                      <div className="toggle-switch">
+                        <input
+                          type="checkbox"
+                          checked={layer.visible}
+                          onChange={() => {}} // Controlado por el div
+                          className="toggle-input"
+                        />
+                        <div className={`toggle-track ${layer.visible ? 'active' : 'inactive'}`}>
+                          <div className={`toggle-thumb ${layer.visible ? 'active' : 'inactive'}`} />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Control para todas las capas */}
+            <div className="layer-section">
+              <div className="layer-item">
+                <div className="layer-toggle" onClick={(e) => {
+                  e.preventDefault();
+                  onToggleAllLayers(!activeLayers.every(l => l.visible));
+                }}>
+                  <div className={`layer-icon-container ${activeLayers.every(l => l.visible) ? 'active' : ''}`}>
+                    <MdLayers className={`layer-icon ${activeLayers.every(l => l.visible) ? 'active' : 'inactive'}`} />
+                  </div>
+                  <div className="layer-info">
+                    <span className="layer-name">All data layers</span>
+                    <p className="layer-description">Toggle all school data layers</p>
+                  </div>
                   <div className="toggle-switch">
                     <input
                       type="checkbox"
-                      checked={layer.visible}
-                      onChange={() => onToggleLayer(layer.id)}
-                      style={{ display: 'none' }}
+                      checked={activeLayers.every(l => l.visible)}
+                      onChange={(e) => onToggleAllLayers(e.target.checked)}
+                      className="toggle-input"
                     />
-                    <div className={`toggle-switch-track ${layer.visible ? 'active' : 'inactive'}`}>
-                      <div className={`toggle-switch-thumb ${layer.visible ? 'active' : 'inactive'}`} />
+                    <div className={`toggle-track ${activeLayers.every(l => l.visible) ? 'active' : 'inactive'}`}>
+                      <div className={`toggle-thumb ${activeLayers.every(l => l.visible) ? 'active' : 'inactive'}`} />
                     </div>
                   </div>
-                  
-                  {/* Layer Info */}
-                  <div style={{ marginLeft: '12px', flex: 1 }}>
-                    <span className="toggle-label" style={{ color: 'white', fontSize: '14px', fontWeight: 500 }}>
-                      {layer.name}
-                    </span>
-                    <p className="toggle-description" style={{ color: '#9ca3af', fontSize: '12px', margin: '2px 0 0 0' }}>
-                      {layer.description}
-                    </p>
-                  </div>
-                  
-                  {/* Color indicator */}
-                  <div 
-                    className="connectivity-dot" 
-                    style={{ 
-                      backgroundColor: layer.color,
-                      marginLeft: '12px',
-                      width: '12px',
-                      height: '12px'
-                    }} 
-                  />
-                </label>
+                </div>
               </div>
-            ))}
+            </div>
+
+          </div>
+
+          {/* Footer */}
+          <div className="sidebar-footer">
+            <p className="sidebar-footer-text">Giga-UNICEF-ITU | MOAI</p>
+            <p className="sidebar-copyright">© MOAI Analytics 2026</p>
+            <p className="filter-counter">
+              {activeLayers.filter(l => l.visible).length} of {activeLayers.length} layers active
+            </p>
           </div>
         </div>
-
-        {/* Control para todas las capas */}
-        <div className="heat-layer-toggle">
-          <label className="toggle-container">
-            <div>
-              <span className="toggle-label">
-                All data layers
-              </span>
-              <p className="toggle-description">
-                Toggle all school data layers
-              </p>
-            </div>
-            <div className="toggle-switch">
-              <input
-                type="checkbox"
-                checked={activeLayers.every(l => l.visible)}
-                onChange={(e) => onToggleAllLayers(e.target.checked)}
-                style={{ display: 'none' }}
-              />
-              <div className={`toggle-switch-track ${activeLayers.every(l => l.visible) ? 'active' : 'inactive'}`}>
-                <div className={`toggle-switch-thumb ${activeLayers.every(l => l.visible) ? 'active' : 'inactive'}`} />
-              </div>
-            </div>
-          </label>
-        </div>
-
-        {/* Leyenda de colores para el índice */}
-        
-      </div>
-
-      {/* Footer */}
-      <div className="sidebar-footer">
-        <p className="sidebar-footer-text">
-          Giga-UNICEF-ITU | MOAI
-        </p>
-        <p className="sidebar-copyright">
-          © MOAI Analytics 2026
-        </p>
-        <p className="filter-panel-counter" style={{ fontSize: '12px', color: '#9ca3af', marginTop: '8px' }}>
-          {activeLayers.filter(l => l.visible).length} of {activeLayers.length} layers active
-        </p>
-      </div>
+      )}
     </div>
   );
 };
