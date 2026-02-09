@@ -941,7 +941,7 @@ body {
 
 /* Sidebar States */
 .sidebar-expanded {
-  width: 280px;
+  width: 360px;
 }
 
 .sidebar-collapsed {
@@ -1040,7 +1040,7 @@ body {
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 24px;
+  padding: 12px;
   scrollbar-width: thin;
   scrollbar-color: #374151 transparent;
 }
@@ -1079,7 +1079,7 @@ body {
 .section-header-expandable {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-start;
   cursor: pointer;
   padding: 8px 12px;
   border-radius: 6px;
@@ -1124,7 +1124,7 @@ body {
 .layer-toggle {
   display: flex;
   align-items: center;
-  padding: 12px;
+  padding:6px;
   border-radius: 8px;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -1286,3 +1286,205 @@ body {
     height: 14px;
   }
 }
+
+/* Map Controls */
+.map-controls {
+  position: absolute;
+  top: 60px;
+  right: 20px;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.map-control-group {
+  display: flex;
+  flex-direction: column;
+  background: rgba(26, 29, 41, 0.95);
+  border: 1px solid #2d3748;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(10px);
+  overflow: hidden;
+}
+
+.map-control-button {
+  width: 30px;
+  height: 30px;
+  background: none;
+  border: none;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  position: relative;
+}
+
+.map-control-button:not(:last-child) {
+  border-bottom: 1px solid #2d3748;
+}
+
+.map-control-button:hover {
+  background: rgba(37, 99, 235, 0.1);
+  color: #2563eb;
+  transform: scale(1.05);
+}
+
+.map-control-button:active {
+  transform: scale(0.95);
+  background: rgba(37, 99, 235, 0.2);
+}
+
+.map-control-button:focus {
+  outline: none;
+  box-shadow: inset 0 0 0 2px #2563eb;
+}
+
+/* Responsive adjustments for map controls */
+@media (max-width: 768px) {
+  .map-controls {
+    top: 10px;
+    right: 10px;
+    gap: 8px;
+  }
+  
+  .map-control-button {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+/* Connectivity Filter - Bottom Right Corner */
+.connectivity-filter-container {
+  position: absolute;
+  bottom: 20px;
+  right: 20px;
+  background-color: rgba(26, 29, 41, 0.95);
+  border-radius: 12px;
+  padding: 16px 20px;
+  min-width: 280px;
+  z-index: 10;
+  border: 1px solid #2d3748;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(4px);
+}
+
+.connectivity-filter-content {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.connectivity-filter-header {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.connectivity-filter-title {
+  color: white;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.connectivity-options {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.connectivity-option {
+  display: flex;
+  align-items: center;
+}
+
+.connectivity-checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  width: 100%;
+  padding: 8px;
+  border-radius: 6px;
+  transition: all 0.2s ease;
+}
+
+.connectivity-checkbox-label:hover {
+  background-color: rgba(255, 255, 255, 0.05);
+}
+
+.connectivity-checkbox-input {
+  display: none;
+}
+
+.connectivity-checkbox-custom {
+  width: 18px;
+  height: 18px;
+  border: 2px solid #4b5563;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+}
+
+.connectivity-checkbox-input:checked + .connectivity-checkbox-custom {
+  background-color: #2563eb;
+  border-color: #2563eb;
+}
+
+.connectivity-checkbox-check {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.connectivity-option-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+}
+
+.connectivity-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.connectivity-label {
+  color: white;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.connectivity-description {
+  color: #9ca3af;
+  font-size: 12px;
+  margin: 0;
+  text-align: center;
+}
+
+/* Responsive adjustments for connectivity filter */
+@media (max-width: 768px) {
+  .connectivity-filter-container {
+    bottom: 10px;
+    right: 10px;
+    min-width: 260px;
+    padding: 14px 16px;
+  }
+  
+  .connectivity-filter-title {
+    font-size: 13px;
+  }
+  
+  .connectivity-label {
+    font-size: 13px;
+  }
+}
+

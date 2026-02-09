@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import maplibregl from 'maplibre-gl';
 import { useGeoJSON } from '../../hooks';
-import { Sidebar, Slider } from '../UI';
+import { Sidebar, Slider, MapControls, ConnectivityFilter } from '../UI';
 import type { LayerConfig } from '../../types';
 
 // Types for map configuration
@@ -126,6 +126,23 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
   // Estado para el valor del slider - INICIAR EN 100 (izquierda)
   const [sliderValue, setSliderValue] = useState<number>(100);
 
+  // Estado para filtros de conectividad
+  const [connectivityFilters, setConnectivityFilters] = useState({
+    connected: true,
+    notConnected: true,
+    unknown: true,
+  });
+  
+  // Estado para controlar el estilo del mapa
+  const [currentMapStyle, setCurrentMapStyle] = useState(0);
+  
+  // Estilos disponibles
+  const mapStyles = [
+    'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json',
+    'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json',
+    'https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json'
+  ];
+
   // Cargar conjuntos de datos GeoJSON
   const { data: heatData, loading: heatLoading, error: heatError } = 
     useGeoJSON('/data/schools_extremeHeat_idx.geojson');
@@ -139,9 +156,9 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
     'poverty-index': povertyData,
   };
 
-  // Map configuration
+  // Map configuration - usar estilo dinámico
   const mapConfig: MapConfig = {
-    style: 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json',
+    style: mapStyles[currentMapStyle],
     center: [35, -18], // Centrado en Mozambique
     zoom: 6,
     attributionControl: false,
@@ -162,6 +179,53 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
   // Actualizar valor del slider
   const handleSliderChange = (value: number) => {
     setSliderValue(value);
+  };
+
+  // Actualizar filtros de conectividad
+  const handleConnectivityChange = (filters: { connected: boolean; notConnected: boolean; unknown: boolean }) => {
+    setConnectivityFilters(filters);
+    console.log('🔗 Connectivity filters updated:', filters);
+  };
+
+  // Funciones para los controles del mapa
+  const handleZoomIn = () => {
+    if (map.current) {
+      map.current.zoomIn();
+    }
+  };
+
+  const handleZoomOut = () => {
+    if (map.current) {
+      map.current.zoomOut();
+    }
+  };
+
+  const handleFitBounds = () => {
+    if (!map.current) return;
+    
+    // Obtener todas las capas visibles con datos
+    const allData = [heatData, povertyData].filter(Boolean);
+    if (allData.length > 0) {
+      const coordinates = allData.flatMap(data => 
+        data && data.features.map((f: any) => f.geometry.coordinates)
+      );
+      
+      if (coordinates.length > 0) {
+        const bounds = coordinates.reduce((bounds, coord) => {
+          return bounds.extend(coord as [number, number]);
+        }, new maplibregl.LngLatBounds(coordinates[0], coordinates[0]));
+
+        map.current.fitBounds(bounds, {
+          padding: 60,
+          maxZoom: 10,
+          duration: 1000
+        });
+      }
+    }
+  };
+
+  const handleToggleStyle = () => {
+    setCurrentMapStyle((prev) => (prev + 1) % mapStyles.length);
   };
 
   useEffect(() => {
@@ -201,6 +265,14 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
       setIsLoading(false);
     }
   }, []);
+
+  // Efecto para cambiar estilo del mapa
+  useEffect(() => {
+    if (!map.current) return;
+    
+    map.current.setStyle(mapStyles[currentMapStyle]);
+    console.log(`🎨 Map style changed to: ${currentMapStyle === 0 ? 'Dark' : currentMapStyle === 1 ? 'Light' : 'Streets'}`);
+  }, [currentMapStyle]);
 
   // Efecto para añadir capas cuando el mapa y datos estén listos
   useEffect(() => {
@@ -276,7 +348,7 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
         });
       }
     }
-  }, [mapLoaded, heatData, povertyData]);
+  }, [mapLoaded, heatData, povertyData, currentMapStyle]);
 
   // Efecto para controlar visibilidad de capas
   useEffect(() => {
@@ -338,6 +410,14 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
           className="map-canvas"
         />
         
+        {/* Map Controls */}
+        <MapControls
+          onZoomIn={handleZoomIn}
+          onZoomOut={handleZoomOut}
+          onFitBounds={handleFitBounds}
+          onToggleStyle={handleToggleStyle}
+        />
+        
         {/* Slider en el centro inferior */}
         <Slider
           value={sliderValue}
@@ -347,6 +427,14 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
           step={1}
           title="Index Value Filter"
           showLabels={true}
+        />
+        
+        {/* Connectivity Filter en la esquina inferior derecha */}
+        <ConnectivityFilter
+          connected={connectivityFilters.connected}
+          notConnected={connectivityFilters.notConnected}
+          unknown={connectivityFilters.unknown}
+          onChange={handleConnectivityChange}
         />
         
         {/* Loading Overlay */}

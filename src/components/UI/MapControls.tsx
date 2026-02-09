@@ -1,0 +1,69 @@
+import React from 'react';
+import { MdAdd, MdRemove, MdMyLocation, MdLayers } from 'react-icons/md';
+
+interface MapControlsProps {
+  onZoomIn: () => void;
+  onZoomOut: () => void;
+  onFitBounds: () => void;
+  onToggleStyle?: () => void;
+  className?: string;
+}
+
+const MapControls: React.FC<MapControlsProps> = ({
+  onZoomIn,
+  onZoomOut,
+  onFitBounds,
+  onToggleStyle,
+  className = '',
+}) => {
+  return (
+    <div className={`map-controls ${className}`}>
+      {/* Zoom Controls */}
+      <div className="map-control-group">
+        <button
+          className="map-control-button"
+          onClick={onZoomIn}
+          title="Zoom In"
+          aria-label="Zoom in"
+        >
+          <MdAdd size={20} />
+        </button>
+        <button
+          className="map-control-button"
+          onClick={onZoomOut}
+          title="Zoom Out"
+          aria-label="Zoom out"
+        >
+          <MdRemove size={20} />
+        </button>
+      </div>
+
+      {/* Navigation Controls */}
+      <div className="map-control-group">
+        <button
+          className="map-control-button"
+          onClick={onFitBounds}
+          title="Fit to Data"
+          aria-label="Fit map to data bounds"
+        >
+          <MdMyLocation size={20} />
+        </button>
+        
+        {onToggleStyle && (
+          <button
+            className="map-control-button"
+            onClick={onToggleStyle}
+            title="Toggle Map Style"
+            aria-label="Toggle between map styles"
+            disabled={true}
+            style={{ opacity: 0.5, cursor: 'not-allowed'}}
+          >
+            <MdLayers size={20} />
+          </button>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default MapControls;
