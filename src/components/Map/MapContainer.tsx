@@ -384,7 +384,7 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
             ['has', layer.property],
             ['>=', ['get', layer.property], 0],
             ['<=', ['get', layer.property], sliderValue]
-          ]);
+          ] as any);
         }
       });
     
@@ -414,7 +414,7 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
         }
 
         // Combinar con filtro de slider existente
-        const sliderFilter = [
+        const sliderFilter: any = [
           'all',
           ['has', layer.property],
           ['>=', ['get', layer.property], 0],
@@ -423,14 +423,14 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
 
         // Si no hay condiciones de conectividad seleccionadas, ocultar todos los puntos
         if (connectivityConditions.length === 0) {
-          map.current!.setFilter(layerId, ['==', ['get', 'connectivity_status'], 'none']);
+          map.current!.setFilter(layerId, ['==', ['get', 'connectivity_status'], 'none'] as any);
         } else {
-          const connectivityFilter = connectivityConditions.length === 1 
+          const connectivityFilter: any = connectivityConditions.length === 1 
             ? connectivityConditions[0]
             : ['any', ...connectivityConditions];
           
           // Combinar filtros de slider y conectividad
-          map.current!.setFilter(layerId, ['all', sliderFilter, connectivityFilter]);
+          map.current!.setFilter(layerId, ['all', sliderFilter, connectivityFilter] as any);
         }
       });
 
