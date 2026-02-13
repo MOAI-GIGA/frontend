@@ -93,5 +93,8 @@ export interface LayerConfig {
   maxValue: number;
   group?: 'priority' | 'other';
   layer?: 'school' | 'tower' | 'other';
+  priorityLevel?: 1 | 2 | 3 | 4 | 5;
+  isPriorityLayer?: boolean;
+  lockedBy?: string; // ID of the priority layer that locked this layer
 }
 

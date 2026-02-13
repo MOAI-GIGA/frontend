@@ -4,4 +4,5 @@ export { default as Slider } from './Slider';
 export { default as LoginModal } from './LoginModal';
 export { default as MapControls } from './MapControls';
 export { default as ConnectivityFilter } from './ConnectivityFilter';
+export { default as PrioritySelector } from './PrioritySelector';
 
