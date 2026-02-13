@@ -39,11 +39,12 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
     color: '#72311D',
     dataPath: '/data/schools_priority_idx.geojson',
     property: 'PriorityIDX_school_100',
-    visible: true,
+    visible: false,
     minValue: 0,
     maxValue: 100,
     group: 'priority',
     layer: 'school',
+    isPriorityLayer: true,
   },
   {
     id: 'priority-tower-index',
@@ -52,11 +53,12 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
     color: '#8F7E4F',
     dataPath: '/data/tower_priority_idx.geojson',
     property: 'PriorityIDX_tower_100',
-    visible: true,
+    visible: false,
     minValue: 0,
     maxValue: 100,
     group: 'priority',
     layer: 'tower',
+    isPriorityLayer: true,
   },
   {
     id: 'heat-index',
@@ -70,6 +72,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
     maxValue: 100,
     group: 'other',
     layer: 'school',
+    priorityLevel: 3,
   },
   {
     id: 'poverty-index',
@@ -83,6 +86,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
     maxValue: 100,
     group: 'other',
     layer: 'school',
+    priorityLevel: 3,
   },  
   {
     id: 'aggregate-index',
@@ -96,6 +100,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
     maxValue: 100,
     group: 'other',
     layer: 'school',
+    priorityLevel: 3,
   },
   {
     id: 'tower-heat-index',
@@ -109,6 +114,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
     maxValue: 100,
     group: 'other',
     layer: 'tower',
+    priorityLevel: 3,
   }
   
 ];
@@ -166,16 +172,89 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
     attributionControl: false,
   };
 
-  // Toggle para capas individuales
+  // Toggle para capas individuales con lógica de prioridad
   const toggleLayer = (layerId: string) => {
-    setActiveLayers(prev => prev.map(layer => 
-      layer.id === layerId ? { ...layer, visible: !layer.visible } : layer
-    ));
+    setActiveLayers(prev => {
+      const layer = prev.find(l => l.id === layerId);
+      if (!layer) return prev;
+
+      // Si la capa está bloqueada, no hacer nada
+      if (layer.lockedBy) return prev;
+
+      const newVisible = !layer.visible;
+      let updatedLayers = prev.map(l => 
+        l.id === layerId ? { ...l, visible: newVisible } : l
+      );
+
+      // Si es una Priority Layer
+      if (layer.isPriorityLayer) {
+        if (newVisible) {
+          // Activando Priority Layer
+          if (layerId === 'priority-school-index') {
+            // Schools Priority: activar y bloquear todas las secondary layers de schools
+            updatedLayers = updatedLayers.map(l => {
+              if (l.group === 'other' && l.layer === 'school') {
+                return { ...l, visible: true, lockedBy: 'priority-school-index' };
+              }
+              return l;
+            });
+          } else if (layerId === 'priority-tower-index') {
+            // Towers Priority: activar y bloquear schools + towers
+            // Towers Priority domina sobre Schools Priority
+            updatedLayers = updatedLayers.map(l => {
+              if (l.id === 'priority-school-index') {
+                // Desactivar Schools Priority si estaba activa
+                return { ...l, visible: false };
+              }
+              if ((l.group === 'other' && l.layer === 'school') || 
+                  (l.group === 'other' && l.layer === 'tower')) {
+                return { ...l, visible: true, lockedBy: 'priority-tower-index' };
+              }
+              return l;
+            });
+          }
+        } else {
+          // Desactivando Priority Layer: liberar capas bloqueadas
+          updatedLayers = updatedLayers.map(l => {
+            if (l.lockedBy === layerId) {
+              return { ...l, lockedBy: undefined };
+            }
+            return l;
+          });
+        }
+      }
+
+      return updatedLayers;
+    });
   };
 
   // Toggle para todas las capas
   const toggleAllLayers = (visible: boolean) => {
-    setActiveLayers(prev => prev.map(layer => ({ ...layer, visible })));
+    setActiveLayers(prev => {
+      if (!visible) {
+        // Desactivar todas y limpiar locks
+        return prev.map(layer => ({ ...layer, visible: false, lockedBy: undefined }));
+      } else {
+        // Activar todas las capas
+        // Activamos Towers Priority que incluye schools + towers
+        let updatedLayers = prev.map(layer => ({ ...layer, visible: true }));
+        
+        // Aplicar lógica de bloqueo de Towers Priority
+        updatedLayers = updatedLayers.map(l => {
+          if (l.id === 'priority-school-index') {
+            // Desactivar Schools Priority porque Towers domina
+            return { ...l, visible: false };
+          }
+          if ((l.group === 'other' && l.layer === 'school') || 
+              (l.group === 'other' && l.layer === 'tower')) {
+            return { ...l, visible: true, lockedBy: 'priority-tower-index' };
+          }
+          return l;
+        });
+        
+        return updatedLayers;
+      }
+    });
   };
 
   // Actualizar valor del slider
@@ -187,6 +266,14 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
   const handleConnectivityChange = (filters: { connected: boolean; notConnected: boolean; unknown: boolean }) => {
     setConnectivityFilters(filters);
     console.log('🔗 Connectivity filters updated:', filters);
+  };
+
+  // Manejar cambio de nivel de prioridad
+  const handlePriorityLevelChange = (layerId: string, level: 1 | 2 | 3 | 4 | 5) => {
+    setActiveLayers(prev => prev.map(layer => 
+      layer.id === layerId ? { ...layer, priorityLevel: level } : layer
+    ));
+    console.log(`🎯 Priority level for ${layerId} set to ${level}`);
   };
 
   // Funciones para los controles del mapa
@@ -450,6 +537,7 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
           onToggleAllLayers={toggleAllLayers}
           heatLayerVisible={activeLayers.some(l => l.id === 'heat-index' && l.visible)}
           onToggleHeatLayer={() => toggleLayer('heat-index')}
+          onPriorityLevelChange={handlePriorityLevelChange}
         />
       </div>
 

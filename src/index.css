@@ -1118,7 +1118,14 @@ body {
 
 /* Layer Items */
 .layer-item {
-  margin-bottom: 12px;
+  margin-bottom: 18px;
+  
+}
+
+.layer-item:hover {
+  background-color: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
 }
 
 .layer-toggle {
@@ -1131,10 +1138,12 @@ body {
   border: 1px solid transparent;
 }
 
+/*
 .layer-toggle:hover {
   background-color: rgba(255, 255, 255, 0.05);
   border-color: rgba(255, 255, 255, 0.1);
 }
+*/
 
 /* Layer Icons */
 .layer-icon-container {
@@ -1235,6 +1244,112 @@ body {
 .toggle-thumb.inactive {
   transform: translateX(2px);
 }
+
+/* Priority Selector */
+.priority-selector {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Contenedor: ocupa todo el ancho y actúa como "barra" */
+.priority-selector-buttons {
+  width: 100%;
+  display: flex;
+  justify-content: stretch;
+  border-bottom: 1px solid rgba(75, 85, 99, 0.55); /* borde exterior suave */
+  border-radius: 0px 0px 12px 12px; /* bordes redondeados solo en los extremos */
+  overflow: hidden; /* recorta bordes y sombras */
+  background: rgba(26, 29, 41, 0.55); /* fondo uniforme */
+}
+
+/* Botones: cada uno ocupa 1/5 del ancho */
+.priority-button {
+  flex: 1;
+  width: auto;
+  height: 32px;
+
+  border: 0; /* sin borde individual */
+  background: transparent;
+  color: #9ca3af;
+  font-size: 14px;
+  font-weight: 600;
+
+  cursor: pointer;
+  transition: background 180ms ease, color 180ms ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Separadores internos: más finos y discretos */
+.priority-button + .priority-button {
+  border-left: 1px solid rgba(75, 85, 99, 0.35);
+}
+
+/* Hover más smooth (sin saltos) */
+.priority-button:hover {
+  background: rgba(37, 99, 235, 0.10);
+  color: #c7d2fe;
+}
+
+/* Seleccionado */
+.priority-button.selected {
+  background: rgba(37, 99, 235, 0.95);
+  color: #fff;
+}
+
+/* Quita el "bounce" que hacía la UI menos smooth */
+.priority-button:active {
+  transform: none;
+}
+
+
+/* Locked Layer Styles */
+.layer-item.layer-locked {
+  border-top: 1px solid rgba(255, 255, 255, 0.1);;
+  border-radius: 12px;
+}
+
+.layer-toggle.disabled {
+  cursor: not-allowed !important;
+  
+}
+
+.layer-toggle.disabled:hover {
+  background: transparent;
+}
+
+.layer-name-container {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.lock-icon {
+  color: #f59e0b;
+  flex-shrink: 0;
+}
+
+.toggle-switch.disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.priority-button + .priority-button {
+  border-left: 0;
+  position: relative;
+}
+
+.priority-button + .priority-button::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 10px;      /* ajusta */
+  bottom: 10px;   /* ajusta */
+  width: 1px;
+  background: rgba(75, 85, 99, 0.35);
+}
+
 
 /* Footer */
 .sidebar-footer {

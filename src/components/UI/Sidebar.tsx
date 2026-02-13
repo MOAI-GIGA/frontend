@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { MdCellTower, MdSchool, MdLayers, MdMenu, MdExpandMore, MdExpandLess } from 'react-icons/md';
+import PrioritySelector from './PrioritySelector';
 
 interface LayerConfig {
   id: string;
@@ -11,6 +12,9 @@ interface LayerConfig {
   maxValue: number;
   group?: 'priority' | 'other';
   layer?: 'school' | 'tower' | 'other';
+  priorityLevel?: 1 | 2 | 3 | 4 | 5;
+  isPriorityLayer?: boolean;
+  lockedBy?: string;
 }
 
 interface SidebarProps {
@@ -19,12 +23,14 @@ interface SidebarProps {
   onToggleAllLayers: (visible: boolean) => void;
   heatLayerVisible: boolean;
   onToggleHeatLayer: () => void;
+  onPriorityLevelChange: (layerId: string, level: 1 | 2 | 3 | 4 | 5) => void;
 }
 
 const Sidebar: React.FC<SidebarProps> = ({ 
   activeLayers, 
   onToggleLayer,
-  onToggleAllLayers, 
+  onToggleAllLayers,
+  onPriorityLevelChange,
 }) => {
 
   const [moreLayersExpanded, setMoreLayersExpanded] = useState(true);
@@ -32,6 +38,19 @@ const Sidebar: React.FC<SidebarProps> = ({
 
   const priorityLayers = activeLayers.filter(layer => layer.group === 'priority');
   const otherLayers = activeLayers.filter(layer => layer.group === 'other');
+
+  // Check if a layer is locked by a priority layer
+  const isLayerLocked = (layer: LayerConfig): boolean => {
+    return !!layer.lockedBy;
+  };
+
+  // Handle toggle with lock check
+  const handleLayerToggle = (layerId: string) => {
+    const layer = activeLayers.find(l => l.id === layerId);
+    if (layer && !isLayerLocked(layer)) {
+      onToggleLayer(layerId);
+    }
+  };
 
   const getLayerIcon = (layer: LayerConfig) => {
     const iconClass = `layer-icon ${layer.visible ? 'active' : 'inactive'}`;
@@ -86,7 +105,7 @@ const Sidebar: React.FC<SidebarProps> = ({
               
               {priorityLayers.map((layer) => (
                 <div key={layer.id} className="layer-item">
-                  <div className="layer-toggle" onClick={() => onToggleLayer(layer.id)}>
+                  <div className="layer-toggle" onClick={() => handleLayerToggle(layer.id)}>
                     
                     {/* Icono de la capa */}
                     <div className={`layer-icon-container ${layer.visible ? 'active' : ''}`}>
@@ -129,9 +148,16 @@ const Sidebar: React.FC<SidebarProps> = ({
               </div>
               
               <div className={`expandable-layers ${moreLayersExpanded ? 'expanded' : 'collapsed'}`}>
-                {otherLayers.map((layer) => (
-                  <div key={layer.id} className="layer-item">
-                    <div className="layer-toggle" onClick={() => onToggleLayer(layer.id)}>
+                {otherLayers.map((layer) => {
+                  const locked = isLayerLocked(layer);
+                  
+                  return (
+                  <div key={layer.id} className={`layer-item ${locked ? 'layer-locked' : ''}`}>
+                    <div 
+                      className={`layer-toggle ${locked ? 'disabled' : ''}`} 
+                      onClick={() => handleLayerToggle(layer.id)}
+                      style={{ cursor: locked ? 'not-allowed' : 'pointer' }}
+                    >
                       
                       {/* Icono de la capa */}
                       <div className={`layer-icon-container ${layer.visible ? 'active' : ''}`}>
@@ -140,27 +166,39 @@ const Sidebar: React.FC<SidebarProps> = ({
                       
                       {/* Información de la capa */}
                       <div className="layer-info">
-                        <span className="layer-name">{layer.name}</span>
+                        <div className="layer-name-container">
+                          <span className="layer-name">{layer.name}</span>
+                        </div>
                         <p className="layer-description">{layer.description}</p>
                       </div>
                       
                       
                       
                       {/* Toggle Switch */}
-                      <div className="toggle-switch">
+                      <div className={`toggle-switch ${locked ? 'disabled' : ''}`}>
                         <input
                           type="checkbox"
                           checked={layer.visible}
                           onChange={() => {}} // Controlado por el div
                           className="toggle-input"
+                          disabled={locked}
                         />
                         <div className={`toggle-track ${layer.visible ? 'active' : 'inactive'}`}>
                           <div className={`toggle-thumb ${layer.visible ? 'active' : 'inactive'}`} />
                         </div>
                       </div>
                     </div>
+                    
+                    {/* Priority Selector - Solo visible cuando está BLOQUEADA por priority layer */}
+                    {locked && (
+                      <PrioritySelector
+                        selectedLevel={layer.priorityLevel || 3}
+                        onLevelChange={(level) => onPriorityLevelChange(layer.id, level)}
+                      />
+                    )}
                   </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
 
