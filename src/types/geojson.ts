@@ -96,5 +96,7 @@ export interface LayerConfig {
   priorityLevel?: 1 | 2 | 3 | 4 | 5;
   isPriorityLayer?: boolean;
   lockedBy?: string; // ID of the priority layer that locked this layer
+  parentId?: string; // ID of parent layer if this is a child
+  children?: LayerConfig[]; // Child layers
 }
 
