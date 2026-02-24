@@ -98,5 +98,6 @@ export interface LayerConfig {
   lockedBy?: string; // ID of the priority layer that locked this layer
   parentId?: string; // ID of parent layer if this is a child
   children?: LayerConfig[]; // Child layers
+  isIndependent?: boolean; // If true, layer won't be locked by priority layers
 }
 

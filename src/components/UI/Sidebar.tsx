@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { MdCellTower, MdSchool, MdLayers, MdMenu, MdLock, MdExpandMore, MdExpandLess } from 'react-icons/md';
 import PrioritySelector from './PrioritySelector';
+import KValueSelector from './KValueSelector';
 
 interface LayerConfig {
   id: string;
@@ -17,6 +18,7 @@ interface LayerConfig {
   lockedBy?: string;
   parentId?: string;
   children?: LayerConfig[];
+  isIndependent?: boolean;
 }
 
 interface SidebarProps {
@@ -26,6 +28,8 @@ interface SidebarProps {
   heatLayerVisible: boolean;
   onToggleHeatLayer: () => void;
   onPriorityLevelChange: (layerId: string, level: 1 | 2 | 3 | 4 | 5) => void;
+  towerKValue: 50 | 200;
+  onTowerKValueChange: (kValue: 50 | 200) => void;
 }
 
 const Sidebar: React.FC<SidebarProps> = ({ 
@@ -33,6 +37,8 @@ const Sidebar: React.FC<SidebarProps> = ({
   onToggleLayer,
   onToggleAllLayers,
   onPriorityLevelChange,
+  towerKValue,
+  onTowerKValueChange,
 }) => {
 
   const [moreLayersExpanded, setMoreLayersExpanded] = useState(true);
@@ -155,6 +161,14 @@ const Sidebar: React.FC<SidebarProps> = ({
                       </div>
                     </div>
                   </div>
+                  
+                  {/* K Value Selector - Solo para Optimal Tower Network cuando está ACTIVA */}
+                  {layer.id === 'optimal-tower-network' && layer.visible && (
+                    <KValueSelector
+                      selectedKValue={towerKValue}
+                      onKValueChange={onTowerKValueChange}
+                    />
+                  )}
                 </div>
               ))}
             </div>
@@ -244,9 +258,9 @@ const Sidebar: React.FC<SidebarProps> = ({
                           return (
                             <div key={childLayer.id} className={`layer-item child-layer ${childLocked ? 'layer-locked' : ''}`}>
                               <div 
-                                className={`layer-toggle ${childLocked ? 'disabled' : ''} ${layer.visible || locked ? 'disabled' : ''}`}
-                                onClick={() => !locked && !layer.visible && handleLayerToggle(childLayer.id)}
-                                style={{ cursor: (childLocked || locked || layer.visible) ? 'not-allowed' : 'pointer' }}
+                                className={`layer-toggle ${childLocked || locked ? 'disabled' : ''}`}
+                                onClick={() => !locked && !childLocked && handleLayerToggle(childLayer.id)}
+                                style={{ cursor: (childLocked || locked) ? 'not-allowed' : 'pointer' }}
                               >
                                 {/* Icono de la capa child */}
                                 <div className={`layer-icon-container ${childLayer.visible ? 'active' : ''}`}>
@@ -263,13 +277,13 @@ const Sidebar: React.FC<SidebarProps> = ({
                                 </div>
                                 
                                 {/* Toggle Switch para child */}
-                                <div className={`toggle-switch ${(childLocked || locked || layer.visible) ? 'disabled' : ''}`}>
+                                <div className={`toggle-switch ${(childLocked || locked) ? 'disabled' : ''}`}>
                                   <input
                                     type="checkbox"
                                     checked={childLayer.visible}
                                     onChange={() => {}}
                                     className="toggle-input"
-                                    disabled={childLocked || locked || layer.visible}
+                                    disabled={childLocked || locked}
                                   />
                                   <div className={`toggle-track ${childLayer.visible ? 'active' : 'inactive'}`}>
                                     <div className={`toggle-thumb ${childLayer.visible ? 'active' : 'inactive'}`} />

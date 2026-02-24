@@ -38,6 +38,13 @@ const AVAILABLE_PRIORITY_FILES = [
   'cli5_soc3_acc3'
 ];
 
+// Lista de combinaciones de archivos de torres que existen (K50 y K200)
+const AVAILABLE_TOWER_PRIORITY_FILES = [
+  'K50_cli3_soc3_acc3',
+  'K200_cli3_soc3_acc3'
+  // Agregar más combinaciones conforme estén disponibles
+];
+
 // Capas disponibles
 const AVAILABLE_LAYERS: LayerConfig[] = [
   {
@@ -58,7 +65,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
     id: 'optimal-tower-network',
     name: 'Optimal Tower Network Expansion',
     description: 'Priority index for towers based on aggregate factors',
-    color: '#8F7E4F',
+    color: '#ffffff89',
     dataPath: '/data/towers_optimal.geojson',
     property: 'PriorityIDX_tower_100',
     visible: false,
@@ -263,7 +270,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
     maxValue: 100,
     group: 'other',
     layer: 'tower',
-    priorityLevel: 3,
+    isIndependent: true,
   }
   
 ];
@@ -309,8 +316,8 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
     return flattenLayers(AVAILABLE_LAYERS);
   });
   
-  // Estado para el valor del slider - INICIAR EN 100 (izquierda)
-  const [sliderValue, setSliderValue] = useState<number>(100);
+  // Estado para el valor del slider - INICIAR EN 0 (mostrar todos los puntos)
+  const [sliderValue, setSliderValue] = useState<number>(0);
 
   // Estado para niveles de prioridad de capas secundarias
   const [priorityLevels, setPriorityLevels] = useState({
@@ -319,12 +326,15 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
     access: 3
   });
 
+  // Estado para K value de torres (50 o 200 km)
+  const [towerKValue, setTowerKValue] = useState<50 | 200>(50);
+
   // Estado para mostrar loader al cambiar prioridades
   const [isLoadingPriority, setIsLoadingPriority] = useState(false);
 
   // Estado para path dinámico de priority data - inicializar con los niveles por defecto (3,3,3)
   const [priorityPath, setPriorityPath] = useState('/data/priority_school/schools_priority_index_cli3_soc3_acc3.geojson');
-  const [towersPriorityPath, setTowersPriorityPath] = useState('/data/towers_optimal.geojson');
+  const [towersPriorityPath, setTowersPriorityPath] = useState('/data/priority_tower/optimal_towers_K50_cli3_soc3_acc3_EPSG4326.geojson');
 
   // Estado para filtros de conectividad
   const [connectivityFilters, setConnectivityFilters] = useState({
@@ -367,7 +377,7 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
     useGeoJSON('/data/towers_existing.geojson');
 
   // Función para generar path dinámico basado en niveles de prioridad
-  const generatePriorityPath = useCallback((climate: number, social: number, access: number, type: 'schools' | 'towers') => {
+  const generatePriorityPath = useCallback((climate: number, social: number, access: number, type: 'schools' | 'towers', kValue: 50 | 200 = 50) => {
     if (type === 'schools') {
       const combination = `cli${climate}_soc${social}_acc${access}`;
       // Verificar si el archivo existe en la lista de archivos disponibles
@@ -379,8 +389,16 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
         return '/data/priority_school/schools_priority_index_cli3_soc3_acc3.geojson';
       }
     } else {
-      // Towers solo tiene un archivo
-      return `/data/towers_optimal.geojson`;
+      // Torres: generar path con K value y niveles de prioridad
+      const combination = `K${kValue}_cli${climate}_soc${social}_acc${access}`;
+      // Verificar si el archivo existe
+      if (AVAILABLE_TOWER_PRIORITY_FILES.includes(combination)) {
+        return `/data/priority_tower/optimal_towers_${combination}_EPSG4326.geojson`;
+      } else {
+        // Si no existe, usar el archivo por defecto K50 con niveles 3,3,3
+        console.warn(`⚠️ Tower priority combination ${combination} not available, using default`);
+        return '/data/priority_tower/optimal_towers_K50_cli3_soc3_acc3_EPSG4326.geojson';
+      }
     }
   }, []);
   
@@ -488,22 +506,22 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
         if (newVisible) {
           // Activando Priority Layer
           if (layerId === 'priority-school-index') {
-            // Schools Priority: SOLO mostrar priority layer, desactivar y bloquear todas las secondary layers de schools
+            // Schools Priority: SOLO mostrar priority layer, desactivar y bloquear todas las secondary layers de schools (excepto independientes)
             updatedLayers = updatedLayers.map(l => {
-              if (l.group === 'other' && l.layer === 'school') {
+              if (l.group === 'other' && l.layer === 'school' && !l.isIndependent) {
                 return { ...l, visible: false, lockedBy: 'priority-school-index' };
               }
               return l;
             });
           } else if (layerId === 'optimal-tower-network') {
-            // Towers Priority: SOLO mostrar priority layer, desactivar y bloquear schools + towers
+            // Towers Priority: SOLO mostrar priority layer, desactivar y bloquear schools + towers (excepto independientes)
             updatedLayers = updatedLayers.map(l => {
               if (l.id === 'priority-school-index') {
                 // Desactivar Schools Priority si estaba activa
                 return { ...l, visible: false };
               }
-              if ((l.group === 'other' && l.layer === 'school') || 
-                  (l.group === 'other' && l.layer === 'tower')) {
+              if (((l.group === 'other' && l.layer === 'school') || 
+                   (l.group === 'other' && l.layer === 'tower')) && !l.isIndependent) {
                 return { ...l, visible: false, lockedBy: 'optimal-tower-network' };
               }
               return l;
@@ -594,7 +612,7 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
         // Generar nuevos paths con un pequeño delay para mostrar el loader
         setTimeout(() => {
           const newSchoolsPath = generatePriorityPath(newLevels.climate, newLevels.social, newLevels.access, 'schools');
-          const newTowersPath = generatePriorityPath(newLevels.climate, newLevels.social, newLevels.access, 'towers');
+          const newTowersPath = generatePriorityPath(newLevels.climate, newLevels.social, newLevels.access, 'towers', towerKValue);
           
           // Solo actualizar si el path cambió
           if (newSchoolsPath !== priorityPath) {
@@ -605,8 +623,11 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
             console.log(`ℹ️ Priority combination not available, keeping default file`);
           }
           
-          // Towers siempre usa el mismo archivo
-          // setTowersPriorityPath(newTowersPath); // No es necesario actualizarlo
+          // Actualizar path de torres con K value
+          if (newTowersPath !== towersPriorityPath) {
+            setTowersPriorityPath(newTowersPath);
+            console.log(`🕹️ Towers path updated: ${newTowersPath}`);
+          }
           
           // Ocultar loader después de 500ms
           setTimeout(() => setIsLoadingPriority(false), 500);
@@ -615,7 +636,31 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
         return newLevels;
       });
     }
-  }, [generatePriorityPath]);
+  }, [generatePriorityPath, priorityPath, towersPriorityPath, towerKValue]);
+
+  // Manejar cambio de K value para torres
+  const handleTowerKValueChange = useCallback((kValue: 50 | 200) => {
+    setTowerKValue(kValue);
+    setIsLoadingPriority(true);
+    
+    // Generar nuevo path con K value
+    setTimeout(() => {
+      const newTowersPath = generatePriorityPath(
+        priorityLevels.climate,
+        priorityLevels.social,
+        priorityLevels.access,
+        'towers',
+        kValue
+      );
+      
+      setTowersPriorityPath(newTowersPath);
+      console.log(`🕹️ Tower K value changed to ${kValue}km`);
+      console.log(`📁 New towers path: ${newTowersPath}`);
+      
+      // Ocultar loader después de 500ms
+      setTimeout(() => setIsLoadingPriority(false), 500);
+    }, 100);
+  }, [generatePriorityPath, priorityLevels]);
 
   // Funciones para los controles del mapa
   const handleZoomIn = () => {
@@ -675,21 +720,26 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
         
         // Crear icono SVG de torre más visible
         const towerSvg = `
-          <svg width="12" height="12" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-            <g transform="translate(12, 12)">
-              <!-- Base de la torre -->
-              <path d="M-3 8 L-6 10 L6 10 L3 8 Z" fill="white" stroke="black" stroke-width="1"/>
-              <!-- Cuerpo de la torre -->
-              <path d="M-3 -8 L-4 8 L4 8 L3 -8 Z" fill="white" stroke="black" stroke-width="1"/>
-              <!-- Antena superior -->
-              <line x1="0" y1="-8" x2="0" y2="-12" stroke="white" stroke-width="2"/>
-              <circle cx="0" cy="-12" r="1.5" fill="red"/>
-              <!-- Detalles horizontales -->
-              <line x1="-4" y1="-4" x2="4" y2="-4" stroke="black" stroke-width="0.5"/>
-              <line x1="-4" y1="0" x2="4" y2="0" stroke="black" stroke-width="0.5"/>
-              <line x1="-4" y1="4" x2="4" y2="4" stroke="black" stroke-width="0.5"/>
-            </g>
-          </svg>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 120" width="100" height="120" fill="none" stroke="white" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+  
+  <path d="M 30 20 A 25 25 0 0 0 30 50" />
+  <path d="M 22 12 A 35 35 0 0 0 22 58" />
+  
+  <path d="M 70 20 A 25 25 0 0 1 70 50" />
+  <path d="M 78 12 A 35 35 0 0 1 78 58" />
+  
+  <circle cx="50" cy="35" r="5" />
+  
+  <line x1="50" y1="40" x2="30" y2="105" />
+  <line x1="50" y1="40" x2="70" y2="105" />
+  
+  <line x1="43" y1="60" x2="57" y2="60" />
+  <line x1="38" y1="75" x2="62" y2="75" />
+  
+  <line x1="33" y1="90" x2="67" y2="105" />
+  <line x1="67" y1="90" x2="33" y2="105" />
+
+</svg>
         `;
         
         // Convertir SVG a imagen
@@ -773,15 +823,64 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
           cluster: false,
         });
 
-        // Para existing-towers, crear una capa de símbolos con el icono de torre
-        if (layer.id === 'existing-towers') {
+        // Para existing-towers y optimal-tower-network, crear una capa de símbolos con el icono de torre
+        if (layer.id === 'existing-towers' || layer.id === 'optimal-tower-network') {
+          // Primero agregar capa de círculos para área de cobertura (solo para optimal-tower-network)
+          if (layer.id === 'optimal-tower-network') {
+            map.current!.addLayer({
+              id: `${layerId}-coverage`,
+              type: 'circle',
+              source: sourceId,
+              paint: {
+                // Radio del círculo basado en R_m y zoom
+                // Fórmula aproximada: pixels = metros / metersPerPixel
+                // metersPerPixel a zoom 10 en latitud -18° ≈ 152m
+                // Factor de escala: 2^(zoom-10) para ajustar por zoom
+                'circle-radius': [
+                  'interpolate',
+                  ['exponential', 2],
+                  ['zoom'],
+                  // A zoom 8, 4000m ≈ 6.5px, 2000m ≈ 3.3px, 1000m ≈ 1.6px
+                  8, ['/', ['get', 'R_m'], 610],
+                  // A zoom 10, 4000m ≈ 26px, 2000m ≈ 13px, 1000m ≈ 6.5px
+                  10, ['/', ['get', 'R_m'], 152],
+                  // A zoom 12, 4000m ≈ 105px, 2000m ≈ 52px, 1000m ≈ 26px
+                  12, ['/', ['get', 'R_m'], 38],
+                  // A zoom 14, 4000m ≈ 420px, 2000m ≈ 210px, 1000m ≈ 105px
+                  14, ['/', ['get', 'R_m'], 9.5]
+                ],
+                'circle-color': '#cacaca',
+                'circle-opacity': 0.15,
+                'circle-stroke-width': 2,
+                'circle-stroke-color': '#4a4a4a',
+                'circle-stroke-opacity': 0.6,
+              },
+              layout: {
+                visibility: layer.visible ? 'visible' : 'none'
+              }
+            });
+            
+            console.log(`✅ Added coverage area layer for: ${layer.name}`);
+          }
+          
+          // Luego agregar capa de iconos de torre encima
           map.current!.addLayer({
             id: layerId,
             type: 'symbol',
             source: sourceId,
             layout: {
               'icon-image': 'tower-icon',
-              'icon-size': 0.75,
+              // Iconos más pequeños en zoom out, más grandes en zoom in
+              'icon-size': [
+                'interpolate',
+                ['linear'],
+                ['zoom'],
+                1, 0.15,   // Muy pequeño en zoom 1
+                5, 0.25,   // Pequeño en zoom 5
+                8, 0.4,    // Mediano en zoom 8
+                10, 0.6,   // Grande en zoom 10
+                15, 0.85   // Muy grande en zoom 15
+              ],
               'icon-allow-overlap': true,
               'icon-ignore-placement': true,
               'visibility': layer.visible ? 'visible' : 'none'
@@ -872,6 +971,18 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
         );
         console.log(`${layer.name} layer ${layer.visible ? 'visible' : 'hidden'}`);
       }
+      
+      // También controlar capa de cobertura para optimal-tower-network
+      if (layer.id === 'optimal-tower-network') {
+        const coverageLayerId = `${layerId}-coverage`;
+        if (map.current!.getLayer(coverageLayerId)) {
+          map.current!.setLayoutProperty(
+            coverageLayerId,
+            'visibility',
+            layer.visible ? 'visible' : 'none'
+          );
+        }
+      }
     });
   }, [activeLayers]);
 
@@ -884,9 +995,9 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
       .forEach(layer => {
         const layerId = `${layer.id}-layer`;
         if (map.current!.getLayer(layerId)) {
-          // Para existing-towers, NO aplicar filtro del slider (mostrar todas las torres)
-          if (layer.id === 'existing-towers') {
-            console.log('🗼 Skipping slider filter for existing-towers');
+          // Para existing-towers y optimal-tower-network, NO aplicar filtro del slider (mostrar todas las torres)
+          if (layer.id === 'existing-towers' || layer.id === 'optimal-tower-network') {
+            console.log(`🗼 Skipping slider filter for ${layer.id}`);
             return;
           }
           
@@ -966,6 +1077,8 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
           heatLayerVisible={activeLayers.some(l => l.id === 'climate-index' && l.visible)}
           onToggleHeatLayer={() => toggleLayer('climate-index')}
           onPriorityLevelChange={handlePriorityLevelChange}
+          towerKValue={towerKValue}
+          onTowerKValueChange={handleTowerKValueChange}
         />
       </div>
 
