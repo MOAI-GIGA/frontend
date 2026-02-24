@@ -295,6 +295,7 @@ const flattenLayers = (layers: LayerConfig[]): LayerConfig[] => {
 const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
   const mapContainer = useRef<HTMLDivElement | null>(null);
   const map = useRef<maplibregl.Map | null>(null);
+  const loadStartTime = useRef<number>(Date.now());
   const [isLoading, setIsLoading] = useState(true);
   const [mapError, setMapError] = useState<string | null>(null);
   const [mapLoaded, setMapLoaded] = useState(false);
@@ -737,16 +738,29 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
             map.current.addImage('tower-icon', img);
             console.log('✅ Tower icon loaded successfully');
           }
-          // Establecer el mapa como listo DESPUÉS de cargar el icono
-          setIsLoading(false);
-          setMapError(null);
-          setMapLoaded(true);
+          
+          // Asegurar que el loader se muestre al menos 2 segundos
+          const elapsedTime = Date.now() - loadStartTime.current;
+          const remainingTime = Math.max(0, 2000 - elapsedTime);
+          
+          setTimeout(() => {
+            setIsLoading(false);
+            setMapError(null);
+            setMapLoaded(true);
+          }, remainingTime);
         };
         img.onerror = (e) => {
           console.error('❌ Failed to load tower icon:', e);
-          setIsLoading(false);
-          setMapError(null);
-          setMapLoaded(true);
+          
+          // Asegurar que el loader se muestre al menos 2 segundos incluso en error
+          const elapsedTime = Date.now() - loadStartTime.current;
+          const remainingTime = Math.max(0, 2000 - elapsedTime);
+          
+          setTimeout(() => {
+            setIsLoading(false);
+            setMapError(null);
+            setMapLoaded(true);
+          }, remainingTime);
         };
         img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(towerSvg);
       });
@@ -1115,10 +1129,21 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
         {(isLoading || climateLoading || socialLoading || connectivityLoading) && (
           <div className="loading-overlay">
             <div className="loading-content">
-              <div className="loading-spinner"></div>
-              <p className="loading-text">
-                {isLoading ? 'Loading GIGA ITU...' : 'Loading school data...'}
-              </p>
+              {isLoading ? (
+                <>
+                  <div className="loading-logos">
+                    <img src="/img/giga_logo.png" alt="GIGA" className="loading-logo loading-logo-white" />
+                    <span className="loading-separator">|</span>
+                    <img src="/img/moai_logo.jpg" alt="MOAI" className="loading-logo" />
+                  </div>
+                  <p className="loading-text">Loading UNICEF Project Connect</p>
+                </>
+              ) : (
+                <>
+                  <div className="loading-spinner"></div>
+                  <p className="loading-text">Loading school data...</p>
+                </>
+              )}
             </div>
           </div>
         )}

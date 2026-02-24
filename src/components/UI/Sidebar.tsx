@@ -111,6 +111,13 @@ const Sidebar: React.FC<SidebarProps> = ({
         <div className="sidebar-expanded-content">
           {/* Header con botón de cerrar */}
           <div className="sidebar-header">
+            {/* Isotipos a la izquierda */}
+            <div className="sidebar-logos">
+              <img src="/img/isotipo_giga.png" alt="GIGA" className="sidebar-logo" />
+              <span className="sidebar-logo-separator">|</span>
+              <img src="/img/isotipo_moai.png" alt="MOAI" className="sidebar-logo" />
+            </div>
+            
             <div className="sidebar-header-content">
               <h2 className="sidebar-title">GIGA ITU</h2>
               <p className="sidebar-subtitle">UNICEF Project Connect</p>
