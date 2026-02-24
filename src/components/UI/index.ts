@@ -5,4 +5,5 @@ export { default as LoginModal } from './LoginModal';
 export { default as MapControls } from './MapControls';
 export { default as ConnectivityFilter } from './ConnectivityFilter';
 export { default as PrioritySelector } from './PrioritySelector';
+export { default as LoaderModal } from './LoaderModal';
 
