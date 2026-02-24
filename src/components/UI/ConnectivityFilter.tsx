@@ -14,7 +14,7 @@ const ConnectivityFilter: React.FC<ConnectivityFilterProps> = ({
   notConnected,
   unknown,
   onChange,
-  title = 'Connectivity Filter (Mock)',
+  title = 'Connectivity Filter',
   connectivityData,
 }) => {
 

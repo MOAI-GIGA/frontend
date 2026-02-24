@@ -20,22 +20,13 @@ const Slider: React.FC<SliderProps> = ({
   showLabels = true,
 }) => {
 
-  const getInputValue = (val: number) => {
-    return max -val;
-  };
-
-  const getRealValue = (inputVal: number) => {
-    return max - inputVal;
-  };
-
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const inputValue = parseInt(e.target.value, 10);
-    const newValue = getRealValue(inputValue);
+    const newValue = parseInt(e.target.value, 10);
     console.log(`🎹️ Slider change:`, {
-      inputValue: inputValue,
       newValue: newValue,
       min: min,
-      max: max
+      max: max,
+      showing: `values >= ${newValue}`
     });
     onChange(newValue);
   };
@@ -49,14 +40,15 @@ const Slider: React.FC<SliderProps> = ({
   };
 
   const getTrackBackground = () => {
-    // Crear un gradiente INVERTIDO para que coincida con la escala de colores inversa
-    // Ahora 100 está a la izquierda (rojo) y 0 a la derecha (verde)
+    // Gradiente de izquierda a derecha: Todos los colores → Solo rojos
+    // Izquierda (0) = Todos los puntos
+    // Derecha (100) = Solo rojos
     return `linear-gradient(to right, 
-      #9F0712 0%,       // Granate para 100 (izquierda)
-      #E7180B 25%,      // Rojo para 75
-      #FF8904 50%,      // Naranja para 50
-      #FFDF20 75%,      // Amarillo para 25
-      #7CCF35 100%      // Verde para 0 (derecha)
+      #7CCF35 0%,       // Verde para 0 (muestra todos)
+      #FFDF20 25%,      // Amarillo
+      #FF8904 50%,      // Naranja
+      #E7180B 75%,      // Rojo
+      #9F0712 100%      // Granate para 100 (solo rojos)
     )`;
   };
 
@@ -79,7 +71,7 @@ const Slider: React.FC<SliderProps> = ({
             min={min}
             max={max}
             step={step}
-            value={getInputValue(value)}
+            value={value}
             onChange={handleChange}
             className="global-slider"
             style={{
@@ -90,16 +82,16 @@ const Slider: React.FC<SliderProps> = ({
 
         {showLabels && (
           <div className="slider-labels">
-            <span>100</span>
-            <span>75</span>
-            <span>50</span>
-            <span>25</span>
             <span>0</span>
+            <span>25</span>
+            <span>50</span>
+            <span>75</span>
+            <span>100</span>
           </div>
         )}
         
         <p className="slider-description">
-          Showing points with index values from {value} to {min}
+          Showing points with index values ≥ {value}
         </p>
       </div>
     </div>

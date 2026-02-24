@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { MdCellTower, MdSchool, MdLayers, MdMenu, MdExpandMore, MdExpandLess } from 'react-icons/md';
 import PrioritySelector from './PrioritySelector';
+import KValueSelector from './KValueSelector';
 
 interface LayerConfig {
   id: string;
@@ -15,6 +16,9 @@ interface LayerConfig {
   priorityLevel?: 1 | 2 | 3 | 4 | 5;
   isPriorityLayer?: boolean;
   lockedBy?: string;
+  parentId?: string;
+  children?: LayerConfig[];
+  isIndependent?: boolean;
 }
 
 interface SidebarProps {
@@ -24,6 +28,8 @@ interface SidebarProps {
   heatLayerVisible: boolean;
   onToggleHeatLayer: () => void;
   onPriorityLevelChange: (layerId: string, level: 1 | 2 | 3 | 4 | 5) => void;
+  towerKValue: 50 | 200;
+  onTowerKValueChange: (kValue: 50 | 200) => void;
 }
 
 const Sidebar: React.FC<SidebarProps> = ({ 
@@ -31,13 +37,35 @@ const Sidebar: React.FC<SidebarProps> = ({
   onToggleLayer,
   onToggleAllLayers,
   onPriorityLevelChange,
+  towerKValue,
+  onTowerKValueChange,
 }) => {
 
   const [moreLayersExpanded, setMoreLayersExpanded] = useState(true);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [expandedParents, setExpandedParents] = useState<Set<string>>(new Set());
 
-  const priorityLayers = activeLayers.filter(layer => layer.group === 'priority');
-  const otherLayers = activeLayers.filter(layer => layer.group === 'other');
+  // Filter priority layers and other layers (excluding children - they'll be rendered with their parents)
+  const priorityLayers = activeLayers.filter(layer => layer.group === 'priority' && !layer.parentId);
+  const otherLayers = activeLayers.filter(layer => layer.group === 'other' && !layer.parentId);
+  
+  // Toggle expand/collapse for parent layers
+  const toggleExpand = (layerId: string) => {
+    setExpandedParents(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(layerId)) {
+        newSet.delete(layerId);
+      } else {
+        newSet.add(layerId);
+      }
+      return newSet;
+    });
+  };
+  
+  // Helper to get children of a parent layer
+  const getChildrenLayers = (parentId: string): LayerConfig[] => {
+    return activeLayers.filter(layer => layer.parentId === parentId);
+  };
 
   // Check if a layer is locked by a priority layer
   const isLayerLocked = (layer: LayerConfig): boolean => {
@@ -133,6 +161,14 @@ const Sidebar: React.FC<SidebarProps> = ({
                       </div>
                     </div>
                   </div>
+                  
+                  {/* K Value Selector - Solo para Optimal Tower Network cuando está ACTIVA */}
+                  {layer.id === 'optimal-tower-network' && layer.visible && (
+                    <KValueSelector
+                      selectedKValue={towerKValue}
+                      onKValueChange={onTowerKValueChange}
+                    />
+                  )}
                 </div>
               ))}
             </div>
@@ -150,6 +186,8 @@ const Sidebar: React.FC<SidebarProps> = ({
               <div className={`expandable-layers ${moreLayersExpanded ? 'expanded' : 'collapsed'}`}>
                 {otherLayers.map((layer) => {
                   const locked = isLayerLocked(layer);
+                  const hasChildren = getChildrenLayers(layer.id).length > 0;
+                  const isExpanded = expandedParents.has(layer.id);
                   
                   return (
                   <div key={layer.id} className={`layer-item ${locked ? 'layer-locked' : ''}`}>
@@ -158,6 +196,20 @@ const Sidebar: React.FC<SidebarProps> = ({
                       onClick={() => handleLayerToggle(layer.id)}
                       style={{ cursor: locked ? 'not-allowed' : 'pointer' }}
                     >
+                      
+                      {/* Icono de expandir/colapsar para padres con hijos */}
+                      {hasChildren && (
+                        <div 
+                          className="expand-icon"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleExpand(layer.id);
+                          }}
+                          style={{ cursor: 'pointer', marginRight: '8px' }}
+                        >
+                          {isExpanded ? <MdExpandLess size={20} /> : <MdExpandMore size={20} />}
+                        </div>
+                      )}
                       
                       {/* Icono de la capa */}
                       <div className={`layer-icon-container ${layer.visible ? 'active' : ''}`}>
@@ -195,6 +247,61 @@ const Sidebar: React.FC<SidebarProps> = ({
                         selectedLevel={layer.priorityLevel || 3}
                         onLevelChange={(level) => onPriorityLevelChange(layer.id, level)}
                       />
+                    )}
+                    
+                    {/* Children Layers - Solo visibles cuando el parent está expandido */}
+                    {isExpanded && getChildrenLayers(layer.id).length > 0 && (
+                      <div className="child-layers-container">
+                        {getChildrenLayers(layer.id).map((childLayer) => {
+                          const childLocked = isLayerLocked(childLayer);
+                          
+                          return (
+                            <div key={childLayer.id} className={`layer-item child-layer ${childLocked ? 'layer-locked' : ''}`}>
+                              <div 
+                                className={`layer-toggle ${childLocked || locked ? 'disabled' : ''}`}
+                                onClick={() => !locked && !childLocked && handleLayerToggle(childLayer.id)}
+                                style={{ cursor: (childLocked || locked) ? 'not-allowed' : 'pointer' }}
+                              >
+                                {/* Icono de la capa child */}
+                                <div className={`layer-icon-container ${childLayer.visible ? 'active' : ''}`}>
+                                  {getLayerIcon(childLayer)}
+                                </div>
+                                
+                                {/* Información de la capa child */}
+                                <div className="layer-info">
+                                  <div className="layer-name-container">
+                                    <span className="layer-name">{childLayer.name}</span>
+                                    {childLocked}
+                                  </div>
+                                  <p className="layer-description">{childLayer.description}</p>
+                                </div>
+                                
+                                {/* Toggle Switch para child */}
+                                <div className={`toggle-switch ${(childLocked || locked) ? 'disabled' : ''}`}>
+                                  <input
+                                    type="checkbox"
+                                    checked={childLayer.visible}
+                                    onChange={() => {}}
+                                    className="toggle-input"
+                                    disabled={childLocked || locked}
+                                  />
+                                  <div className={`toggle-track ${childLayer.visible ? 'active' : 'inactive'}`}>
+                                    <div className={`toggle-thumb ${childLayer.visible ? 'active' : 'inactive'}`} />
+                                  </div>
+                                </div>
+                              </div>
+                              
+                              {/* Priority Selector para child - Solo visible cuando está BLOQUEADO */}
+                              {childLocked && (
+                                <PrioritySelector
+                                  selectedLevel={childLayer.priorityLevel || 3}
+                                  onLevelChange={(level) => onPriorityLevelChange(childLayer.id, level)}
+                                />
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
                     )}
                   </div>
                   );
