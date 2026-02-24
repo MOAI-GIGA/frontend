@@ -292,18 +292,6 @@ const flattenLayers = (layers: LayerConfig[]): LayerConfig[] => {
   return flattened;
 };
 
-// Helper function to find a layer by ID in the flattened structure
-const findLayerById = (layers: LayerConfig[], id: string): LayerConfig | undefined => {
-  for (const layer of layers) {
-    if (layer.id === id) return layer;
-    if (layer.children) {
-      const found = layer.children.find(child => child.id === id);
-      if (found) return found;
-    }
-  }
-  return undefined;
-};
-
 const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
   const mapContainer = useRef<HTMLDivElement | null>(null);
   const map = useRef<maplibregl.Map | null>(null);
@@ -364,16 +352,16 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
     useGeoJSON('/data/priority_school/schools_priority_index_cli3_soc3_acc3.geojson');
   
   // Cargar priority data dinámicamente basado en niveles seleccionados
-  const { data: priorityData, loading: priorityLoading, error: priorityError } = 
+  const { data: priorityData } = 
     useGeoJSON(priorityPath);
   
-  const { data: towersOptimalData, loading: towersOptimalLoading, error: towersOptimalError } = 
+  const { data: towersOptimalData } = 
     useGeoJSON(towersPriorityPath);
   
-  const { data: accessData, loading: accessLoading, error: accessError } = 
+  const { data: accessData } = 
     useGeoJSON('/data/schools_access_index.geojson');
   
-  const { data: towersExistingData, loading: towersExistingLoading, error: towersExistingError } = 
+  const { data: towersExistingData } = 
     useGeoJSON('/data/towers_existing.geojson');
 
   // Función para generar path dinámico basado en niveles de prioridad

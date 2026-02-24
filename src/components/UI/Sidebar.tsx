@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { MdCellTower, MdSchool, MdLayers, MdMenu, MdLock, MdExpandMore, MdExpandLess } from 'react-icons/md';
+import { MdCellTower, MdSchool, MdLayers, MdMenu, MdExpandMore, MdExpandLess } from 'react-icons/md';
 import PrioritySelector from './PrioritySelector';
 import KValueSelector from './KValueSelector';
 
