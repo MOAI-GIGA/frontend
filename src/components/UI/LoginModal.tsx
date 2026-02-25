@@ -58,8 +58,12 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onLogin, onClose }) => 
       
       <div className="login-modal-container">
         <div className="login-modal-header">
-          <h2 className="login-modal-title">GIGA ITU | MOAI Access</h2>
-          
+          <div className="login-modal-logos">
+            <img src="/img/giga_logo.png" alt="GIGA" className="login-modal-logo login-modal-logo-white" />
+            <span className="login-modal-logo-separator">|</span>
+            <img src="/img/moai_logo.jpg" alt="MOAI" className="login-modal-logo" />
+          </div>
+          <h2 className="login-modal-title">Access Control</h2>
         </div>
 
         <form onSubmit={handleSubmit} className="login-modal-form">

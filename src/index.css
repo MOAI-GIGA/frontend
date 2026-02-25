@@ -827,17 +827,45 @@ body {
 
 .login-modal-header {
   display: flex;
-  justify-content: space-between;
+  flex-direction: column;
   align-items: center;
   padding: 24px 24px 16px;
   border-bottom: 1px solid #2d3748;
+  gap: 16px;
+}
+
+.login-modal-logos {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
+.login-modal-logo {
+  height: 50px;
+  width: auto;
+  object-fit: contain;
+  animation: fadeInScale 0.6s ease-out;
+}
+
+.login-modal-logo-white {
+  filter: brightness(0) invert(1);
+}
+
+.login-modal-logo-separator {
+  color: #4b5563;
+  font-size: 36px;
+  font-weight: 300;
+  line-height: 1;
+  animation: fadeIn 0.6s ease-out;
 }
 
 .login-modal-title {
   color: white;
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 600;
   margin: 0;
+  text-align: center;
 }
 
 .login-modal-close {
