@@ -1070,20 +1070,19 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
               paint: {
                 // Radio del círculo basado en R_m y zoom
                 // Fórmula aproximada: pixels = metros / metersPerPixel
-                // metersPerPixel a zoom 10 en latitud -18° ≈ 152m
-                // Factor de escala: 2^(zoom-10) para ajustar por zoom
+                // Radio aumentado para mejor representación visual de cobertura
                 'circle-radius': [
                   'interpolate',
                   ['exponential', 2],
                   ['zoom'],
-                  // A zoom 8, 4000m ≈ 6.5px, 2000m ≈ 3.3px, 1000m ≈ 1.6px
-                  8, ['/', ['get', 'R_m'], 610],
-                  // A zoom 10, 4000m ≈ 26px, 2000m ≈ 13px, 1000m ≈ 6.5px
-                  10, ['/', ['get', 'R_m'], 152],
-                  // A zoom 12, 4000m ≈ 105px, 2000m ≈ 52px, 1000m ≈ 26px
-                  12, ['/', ['get', 'R_m'], 38],
-                  // A zoom 14, 4000m ≈ 420px, 2000m ≈ 210px, 1000m ≈ 105px
-                  14, ['/', ['get', 'R_m'], 9.5]
+                  // A zoom 8, 4000m ≈ 13px, 2000m ≈ 6.5px, 1000m ≈ 3.3px
+                  8, ['/', ['get', 'R_m'], 305],
+                  // A zoom 10, 4000m ≈ 52px, 2000m ≈ 26px, 1000m ≈ 13px
+                  10, ['/', ['get', 'R_m'], 76],
+                  // A zoom 12, 4000m ≈ 210px, 2000m ≈ 105px, 1000m ≈ 52px
+                  12, ['/', ['get', 'R_m'], 19],
+                  // A zoom 14, 4000m ≈ 840px, 2000m ≈ 420px, 1000m ≈ 210px
+                  14, ['/', ['get', 'R_m'], 4.75]
                 ],
                 'circle-color': '#cacaca',
                 'circle-opacity': 0.15,
