@@ -99,5 +99,6 @@ export interface LayerConfig {
   parentId?: string; // ID of parent layer if this is a child
   children?: LayerConfig[]; // Child layers
   isIndependent?: boolean; // If true, layer won't be locked by priority layers
+  abbreviation?: string; // 3-letter abbreviation for file naming (e.g., 'hea', 'geo', 'sho', 'hyd')
 }
 

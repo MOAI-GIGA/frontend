@@ -31,18 +31,38 @@ const getColorExpression = (property: string) => {
 };
 
 // Lista de combinaciones de archivos priority que realmente existen
+// Lista de combinaciones de archivos priority que realmente existen
 const AVAILABLE_PRIORITY_FILES = [
+  // Sin children (parent levels < 5)
   'cli3_soc3_acc3',
   'cli3_soc3_acc5',
   'cli3_soc5_acc3',
-  'cli5_soc3_acc3'
+  'cli5_soc3_acc3',
+  // Con child priorities (parent = 5, children = 3)
+  'cli3_soc3_acc5_hea3_pow3_roa3',  // access=5
+  'cli3_soc5_acc3_pov3_nut3',        // social=5
+  'cli5_soc3_acc3_hea3_geo3_sho3_hyd3' // climate=5
 ];
 
 // Lista de combinaciones de archivos de torres que existen (K50 y K200)
 const AVAILABLE_TOWER_PRIORITY_FILES = [
   'K50_cli3_soc3_acc3',
-  'K200_cli3_soc3_acc3'
-  // Agregar más combinaciones conforme estén disponibles
+  'K50_cli3_soc3_acc5',
+  'K50_cli3_soc5_acc3',
+  'K50_cli5_soc3_acc3',
+  'K200_cli3_soc3_acc3',
+  'K200_cli3_soc3_acc5',
+  'K200_cli3_soc5_acc3',
+  'K200_cli5_soc3_acc3',
+  // Con child priorities (climate = 5)
+  'K50_cli5_soc3_acc3_hea3_geo3_sho3_hyd5',
+  'K50_cli5_soc3_acc3_hea3_geo3_sho5_hyd3',
+  'K50_cli5_soc3_acc3_hea3_geo5_sho3_hyd3',
+  'K50_cli5_soc3_acc3_hea5_geo3_sho3_hyd3',
+  'K200_cli5_soc3_acc3_hea3_geo3_sho3_hyd5',
+  'K200_cli5_soc3_acc3_hea3_geo3_sho5_hyd3',
+  'K200_cli5_soc3_acc3_hea3_geo5_sho3_hyd3',
+  'K200_cli5_soc3_acc3_hea5_geo3_sho3_hyd3'
 ];
 
 // Capas disponibles
@@ -103,6 +123,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
         layer: 'school',
         priorityLevel: 3,
         parentId: 'climate-index',
+        abbreviation: 'hea',
       },
       {
         id: 'geo-index',
@@ -118,6 +139,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
         layer: 'school',
         priorityLevel: 3,
         parentId: 'climate-index',
+        abbreviation: 'geo',
       },
       {
         id: 'shocks-index',
@@ -133,6 +155,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
         layer: 'school',
         priorityLevel: 3,
         parentId: 'climate-index',
+        abbreviation: 'sho',
       },
       {
         id: 'hydro-index',
@@ -148,6 +171,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
         layer: 'school',
         priorityLevel: 3,
         parentId: 'climate-index',
+        abbreviation: 'hyd',
       }
     ],
   },
@@ -179,6 +203,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
         layer: 'school',
         priorityLevel: 3,
         parentId: 'social-index',
+        abbreviation: 'pov',
       },
       {
         id: 'nutritional-index',
@@ -194,6 +219,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
         layer: 'school',
         priorityLevel: 3,
         parentId: 'social-index',
+        abbreviation: 'nut',
       },
     ],
   },  
@@ -225,6 +251,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
         layer: 'school',
         priorityLevel: 3,
         parentId: 'accessibility-index',
+        abbreviation: 'hea',
       },
       {
         id: 'power-index',
@@ -240,6 +267,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
         layer: 'school',
         priorityLevel: 3,
         parentId: 'accessibility-index',
+        abbreviation: 'pow',
       },
       {
         id: 'road-index',
@@ -255,6 +283,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
         layer: 'school',
         priorityLevel: 3,
         parentId: 'accessibility-index',
+        abbreviation: 'roa',
       },
     ],
   },
@@ -315,6 +344,19 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
     access: 3
   });
 
+  // Estado para child priorities (solo se usan cuando parent = 5)
+  const [childPriorities, setChildPriorities] = useState({
+    heat: 3,
+    geo: 3,
+    shocks: 3,
+    hydro: 3,
+    poverty: 3,
+    nutritional: 3,
+    health: 3,
+    power: 3,
+    road: 3
+  });
+
   // Estado para K value de torres (50 o 200 km)
   const [towerKValue, setTowerKValue] = useState<50 | 200>(50);
 
@@ -365,27 +407,68 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
   const { data: towersExistingData } = 
     useGeoJSON('/data/towers_existing.geojson');
 
-  // Función para generar path dinámico basado en niveles de prioridad
-  const generatePriorityPath = useCallback((climate: number, social: number, access: number, type: 'schools' | 'towers', kValue: 50 | 200 = 50) => {
+  // Función para generar path dinámico basado en niveles de prioridad (incluyendo children cuando parent = 5)
+  const generatePriorityPath = useCallback((
+    climate: number, 
+    social: number, 
+    access: number, 
+    type: 'schools' | 'towers', 
+    kValue: 50 | 200 = 50,
+    childPriorities?: {
+      heat?: number;
+      geo?: number;
+      shocks?: number;
+      hydro?: number;
+      poverty?: number;
+      nutritional?: number;
+      health?: number;
+      power?: number;
+      road?: number;
+    }
+  ) => {
     if (type === 'schools') {
-      const combination = `cli${climate}_soc${social}_acc${access}`;
+      let combination = `cli${climate}_soc${social}_acc${access}`;
+      
+      // Si algún padre tiene prioridad 5, agregar las prioridades de los hijos
+      if (climate === 5 && childPriorities) {
+        combination += `_hea${childPriorities.heat || 3}_geo${childPriorities.geo || 3}_sho${childPriorities.shocks || 3}_hyd${childPriorities.hydro || 3}`;
+      }
+      if (social === 5 && childPriorities) {
+        combination += `_pov${childPriorities.poverty || 3}_nut${childPriorities.nutritional || 3}`;
+      }
+      if (access === 5 && childPriorities) {
+        combination += `_hea${childPriorities.health || 3}_pow${childPriorities.power || 3}_roa${childPriorities.road || 3}`;
+      }
+      
       // Verificar si el archivo existe en la lista de archivos disponibles
       if (AVAILABLE_PRIORITY_FILES.includes(combination)) {
         return `/data/priority_school/schools_priority_index_${combination}.geojson`;
       } else {
         // Si no existe, usar el archivo por defecto
-        console.warn(`⚠️ Priority combination ${combination} not available, using default`);
+        console.warn(`Priority combination ${combination} not available, using default`);
         return '/data/priority_school/schools_priority_index_cli3_soc3_acc3.geojson';
       }
     } else {
       // Torres: generar path con K value y niveles de prioridad
-      const combination = `K${kValue}_cli${climate}_soc${social}_acc${access}`;
+      let combination = `K${kValue}_cli${climate}_soc${social}_acc${access}`;
+      
+      // Si algún padre tiene prioridad 5, agregar las prioridades de los hijos
+      if (climate === 5 && childPriorities) {
+        combination += `_hea${childPriorities.heat || 3}_geo${childPriorities.geo || 3}_sho${childPriorities.shocks || 3}_hyd${childPriorities.hydro || 3}`;
+      }
+      if (social === 5 && childPriorities) {
+        combination += `_pov${childPriorities.poverty || 3}_nut${childPriorities.nutritional || 3}`;
+      }
+      if (access === 5 && childPriorities) {
+        combination += `_hea${childPriorities.health || 3}_pow${childPriorities.power || 3}_roa${childPriorities.road || 3}`;
+      }
+      
       // Verificar si el archivo existe
       if (AVAILABLE_TOWER_PRIORITY_FILES.includes(combination)) {
         return `/data/priority_tower/optimal_towers_${combination}_EPSG4326.geojson`;
       } else {
         // Si no existe, usar el archivo por defecto K50 con niveles 3,3,3
-        console.warn(`⚠️ Tower priority combination ${combination} not available, using default`);
+        console.warn(`Tower priority combination ${combination} not available, using default`);
         return '/data/priority_tower/optimal_towers_K50_cli3_soc3_acc3_EPSG4326.geojson';
       }
     }
@@ -424,6 +507,16 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
     setActiveLayers(prev => {
       const layer = prev.find(l => l.id === layerId);
       if (!layer) return prev;
+
+      // NUEVA VERIFICACIÓN: Si es una capa secundaria (no priority, no independiente)
+      // y hay alguna priority layer activa, no permitir el toggle
+      if (!layer.isPriorityLayer && !layer.isIndependent && layer.group === 'other') {
+        const anyPriorityActive = prev.some(l => l.isPriorityLayer && l.visible);
+        if (anyPriorityActive) {
+          console.log(`Cannot toggle ${layerId}: priority layer is active`);
+          return prev; // No permitir toggle si hay priority active
+        }
+      }
 
       // Si la capa está bloqueada, no hacer nada
       if (layer.lockedBy) return prev;
@@ -503,12 +596,13 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
               return l;
             });
           } else if (layerId === 'optimal-tower-network') {
-            // Towers Priority: SOLO mostrar priority layer, desactivar y bloquear schools + towers (excepto independientes)
+            // Towers Priority: Activar AMBAS priority layers y bloquear secondary layers
             updatedLayers = updatedLayers.map(l => {
+              // Activar también Priority School Index
               if (l.id === 'priority-school-index') {
-                // Desactivar Schools Priority si estaba activa
-                return { ...l, visible: false };
+                return { ...l, visible: true };
               }
+              // Bloquear todas las capas secundarias (excepto independientes)
               if (((l.group === 'other' && l.layer === 'school') || 
                    (l.group === 'other' && l.layer === 'tower')) && !l.isIndependent) {
                 return { ...l, visible: false, lockedBy: 'optimal-tower-network' };
@@ -517,13 +611,43 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
             });
           }
         } else {
-          // Desactivando Priority Layer: liberar capas bloqueadas (incluye children)
-          updatedLayers = updatedLayers.map(l => {
-            if (l.lockedBy === layerId) {
-              return { ...l, lockedBy: undefined };
-            }
-            return l;
-          });
+          // Desactivando Priority Layer: verificar si hay otra priority layer activa
+          const otherPriorityActive = updatedLayers.find(
+            l => l.isPriorityLayer && l.id !== layerId && l.visible
+          );
+
+          if (otherPriorityActive) {
+            // Hay otra priority layer activa: re-bloquear las capas con esa priority layer
+            updatedLayers = updatedLayers.map(l => {
+              // Liberar las que estaban bloqueadas por la layer que estamos desactivando
+              if (l.lockedBy === layerId) {
+                // Determinar qué capas deben seguir bloqueadas por la otra priority layer
+                if (otherPriorityActive.id === 'priority-school-index') {
+                  // Si priority-school-index sigue activa, bloquear capas de school
+                  if (l.group === 'other' && l.layer === 'school' && !l.isIndependent) {
+                    return { ...l, lockedBy: 'priority-school-index' };
+                  }
+                } else if (otherPriorityActive.id === 'optimal-tower-network') {
+                  // Si optimal-tower-network sigue activa, bloquear todas las secundarias
+                  if (((l.group === 'other' && l.layer === 'school') || 
+                       (l.group === 'other' && l.layer === 'tower')) && !l.isIndependent) {
+                    return { ...l, lockedBy: 'optimal-tower-network' };
+                  }
+                }
+                // Si no aplica, liberar
+                return { ...l, lockedBy: undefined };
+              }
+              return l;
+            });
+          } else {
+            // No hay otra priority layer activa: liberar todas las capas bloqueadas
+            updatedLayers = updatedLayers.map(l => {
+              if (l.lockedBy === layerId) {
+                return { ...l, lockedBy: undefined };
+              }
+              return l;
+            });
+          }
         }
       }
 
@@ -531,38 +655,30 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
     });
   };
 
-  // Toggle para todas las capas
+  // Toggle para todas las capas SECUNDARIAS PADRE (no children, no priority)
   const toggleAllLayers = (visible: boolean) => {
     setActiveLayers(prev => {
-      if (!visible) {
-        // Desactivar todas y limpiar locks
-        return prev.map(layer => ({ ...layer, visible: false, lockedBy: undefined }));
-      } else {
-        // Activar Towers Priority (optimal-tower-network)
-        // Las capas secundarias se desactivan pero se bloquean
-        let updatedLayers = prev.map(layer => {
-          // Activar solo la priority layer de towers
-          if (layer.id === 'optimal-tower-network') {
-            return { ...layer, visible: true };
-          }
-          return { ...layer, visible: false };
-        });
-        
-        // Aplicar lógica de bloqueo de Towers Priority
-        updatedLayers = updatedLayers.map(l => {
-          if (l.id === 'priority-school-index') {
-            // Desactivar Schools Priority porque Towers domina
-            return { ...l, visible: false };
-          }
-          if ((l.group === 'other' && l.layer === 'school') || 
-              (l.group === 'other' && l.layer === 'tower')) {
-            return { ...l, visible: false, lockedBy: 'optimal-tower-network' };
-          }
-          return l;
-        });
-        
-        return updatedLayers;
+      // Si se intenta activar y hay alguna priority layer activa, no hacer nada
+      if (visible) {
+        const anyPriorityActive = prev.some(l => l.isPriorityLayer && l.visible);
+        if (anyPriorityActive) {
+          console.log('Cannot toggle all layers: priority layer is active');
+          return prev; // No permitir toggle all si hay priority active
+        }
       }
+      
+      return prev.map(layer => {
+        // Solo afectar capas secundarias PADRE (group === 'other' y sin parentId)
+        if (layer.group === 'other' && !layer.parentId) {
+          // Si la capa está bloqueada por una priority layer, no se puede activar
+          if (visible && layer.lockedBy) {
+            return layer; // Mantener bloqueada
+          }
+          return { ...layer, visible };
+        }
+        // No tocar las priority layers ni los children
+        return layer;
+      });
     });
   };
 
@@ -574,7 +690,7 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
   // Actualizar filtros de conectividad
   const handleConnectivityChange = (filters: { connected: boolean; notConnected: boolean; unknown: boolean }) => {
     setConnectivityFilters(filters);
-    console.log('🔗 Connectivity filters updated:', filters);
+    console.log('Connectivity filters updated:', filters);
   };
 
   // Manejar cambio de nivel de prioridad
@@ -600,22 +716,49 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
         
         // Generar nuevos paths con un pequeño delay para mostrar el loader
         setTimeout(() => {
-          const newSchoolsPath = generatePriorityPath(newLevels.climate, newLevels.social, newLevels.access, 'schools');
-          const newTowersPath = generatePriorityPath(newLevels.climate, newLevels.social, newLevels.access, 'towers', towerKValue);
+          // Solo incluir child priorities si el parent correspondiente tiene nivel 5
+          const childPrioritiesForPath = {
+            heat: newLevels.climate === 5 ? childPriorities.heat : undefined,
+            geo: newLevels.climate === 5 ? childPriorities.geo : undefined,
+            shocks: newLevels.climate === 5 ? childPriorities.shocks : undefined,
+            hydro: newLevels.climate === 5 ? childPriorities.hydro : undefined,
+            poverty: newLevels.social === 5 ? childPriorities.poverty : undefined,
+            nutritional: newLevels.social === 5 ? childPriorities.nutritional : undefined,
+            health: newLevels.access === 5 ? childPriorities.health : undefined,
+            power: newLevels.access === 5 ? childPriorities.power : undefined,
+            road: newLevels.access === 5 ? childPriorities.road : undefined,
+          };
+          
+          const newSchoolsPath = generatePriorityPath(
+            newLevels.climate, 
+            newLevels.social, 
+            newLevels.access, 
+            'schools',
+            50,
+            childPrioritiesForPath
+          );
+          const newTowersPath = generatePriorityPath(
+            newLevels.climate, 
+            newLevels.social, 
+            newLevels.access, 
+            'towers', 
+            towerKValue,
+            childPrioritiesForPath
+          );
           
           // Solo actualizar si el path cambió
           if (newSchoolsPath !== priorityPath) {
             setPriorityPath(newSchoolsPath);
-            console.log(`🎯 Priority level for ${layerId} set to ${level}`);
-            console.log(`📁 New schools path: ${newSchoolsPath}`);
+            console.log(`Priority level for ${layerId} set to ${level}`);
+            console.log(`New schools path: ${newSchoolsPath}`);
           } else {
-            console.log(`ℹ️ Priority combination not available, keeping default file`);
+            console.log(`Priority combination not available, keeping default file`);
           }
           
           // Actualizar path de torres con K value
           if (newTowersPath !== towersPriorityPath) {
             setTowersPriorityPath(newTowersPath);
-            console.log(`🕹️ Towers path updated: ${newTowersPath}`);
+            console.log(`Towers path updated: ${newTowersPath}`);
           }
           
           // Ocultar loader después de 500ms
@@ -625,7 +768,85 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
         return newLevels;
       });
     }
-  }, [generatePriorityPath, priorityPath, towersPriorityPath, towerKValue]);
+  }, [generatePriorityPath, priorityPath, towersPriorityPath, towerKValue, childPriorities]);
+
+  // Manejar cambio de nivel de prioridad para CHILD layers
+  const handleChildPriorityChange = useCallback((layerId: string, level: 1 | 2 | 3 | 4 | 5) => {
+    setActiveLayers(prev => prev.map(layer => 
+      layer.id === layerId ? { ...layer, priorityLevel: level } : layer
+    ));
+    
+    // Mapear child layer ID a child priority type
+    const childPriorityMap: Record<string, keyof typeof childPriorities> = {
+      'heat-index': 'heat',
+      'geo-index': 'geo',
+      'shocks-index': 'shocks',
+      'hydro-index': 'hydro',
+      'poverty-index': 'poverty',
+      'nutritional-index': 'nutritional',
+      'health-index': 'health',
+      'power-index': 'power',
+      'road-index': 'road',
+    };
+    
+    const childType = childPriorityMap[layerId];
+    
+    if (childType) {
+      setIsLoadingPriority(true);
+      
+      setChildPriorities(prev => {
+        const newChildPriorities = { ...prev, [childType]: level };
+        
+        // Generar nuevos paths con child priorities
+        setTimeout(() => {
+          const childPrioritiesForPath = {
+            heat: priorityLevels.climate === 5 ? newChildPriorities.heat : undefined,
+            geo: priorityLevels.climate === 5 ? newChildPriorities.geo : undefined,
+            shocks: priorityLevels.climate === 5 ? newChildPriorities.shocks : undefined,
+            hydro: priorityLevels.climate === 5 ? newChildPriorities.hydro : undefined,
+            poverty: priorityLevels.social === 5 ? newChildPriorities.poverty : undefined,
+            nutritional: priorityLevels.social === 5 ? newChildPriorities.nutritional : undefined,
+            health: priorityLevels.access === 5 ? newChildPriorities.health : undefined,
+            power: priorityLevels.access === 5 ? newChildPriorities.power : undefined,
+            road: priorityLevels.access === 5 ? newChildPriorities.road : undefined,
+          };
+          
+          const newSchoolsPath = generatePriorityPath(
+            priorityLevels.climate,
+            priorityLevels.social,
+            priorityLevels.access,
+            'schools',
+            50,
+            childPrioritiesForPath
+          );
+          
+          const newTowersPath = generatePriorityPath(
+            priorityLevels.climate,
+            priorityLevels.social,
+            priorityLevels.access,
+            'towers',
+            towerKValue,
+            childPrioritiesForPath
+          );
+          
+          if (newSchoolsPath !== priorityPath) {
+            setPriorityPath(newSchoolsPath);
+            console.log(`Child priority for ${layerId} set to ${level}`);
+            console.log(`New schools path: ${newSchoolsPath}`);
+          }
+          
+          if (newTowersPath !== towersPriorityPath) {
+            setTowersPriorityPath(newTowersPath);
+            console.log(`New towers path: ${newTowersPath}`);
+          }
+          
+          setTimeout(() => setIsLoadingPriority(false), 500);
+        }, 100);
+        
+        return newChildPriorities;
+      });
+    }
+  }, [generatePriorityPath, priorityPath, towersPriorityPath, towerKValue, priorityLevels, childPriorities]);
 
   // Manejar cambio de K value para torres
   const handleTowerKValueChange = useCallback((kValue: 50 | 200) => {
@@ -634,22 +855,35 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
     
     // Generar nuevo path con K value
     setTimeout(() => {
+      const childPrioritiesForPath = {
+        heat: priorityLevels.climate === 5 ? childPriorities.heat : undefined,
+        geo: priorityLevels.climate === 5 ? childPriorities.geo : undefined,
+        shocks: priorityLevels.climate === 5 ? childPriorities.shocks : undefined,
+        hydro: priorityLevels.climate === 5 ? childPriorities.hydro : undefined,
+        poverty: priorityLevels.social === 5 ? childPriorities.poverty : undefined,
+        nutritional: priorityLevels.social === 5 ? childPriorities.nutritional : undefined,
+        health: priorityLevels.access === 5 ? childPriorities.health : undefined,
+        power: priorityLevels.access === 5 ? childPriorities.power : undefined,
+        road: priorityLevels.access === 5 ? childPriorities.road : undefined,
+      };
+      
       const newTowersPath = generatePriorityPath(
         priorityLevels.climate,
         priorityLevels.social,
         priorityLevels.access,
         'towers',
-        kValue
+        kValue,
+        childPrioritiesForPath
       );
       
       setTowersPriorityPath(newTowersPath);
-      console.log(`🕹️ Tower K value changed to ${kValue}km`);
-      console.log(`📁 New towers path: ${newTowersPath}`);
+      console.log(`Tower K value changed to ${kValue}km`);
+      console.log(`New towers path: ${newTowersPath}`);
       
       // Ocultar loader después de 500ms
       setTimeout(() => setIsLoadingPriority(false), 500);
     }, 100);
-  }, [generatePriorityPath, priorityLevels]);
+  }, [generatePriorityPath, priorityLevels, childPriorities]);
 
   // Funciones para los controles del mapa
   const handleZoomIn = () => {
@@ -705,7 +939,7 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
       });
 
       map.current.on('load', () => {
-        console.log('🗺️ Map loaded successfully');
+        console.log('Map loaded successfully');
         
         // Crear icono SVG de torre más visible
         const towerSvg = `
@@ -736,7 +970,7 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
         img.onload = () => {
           if (map.current) {
             map.current.addImage('tower-icon', img);
-            console.log('✅ Tower icon loaded successfully');
+            console.log('Tower icon loaded successfully');
           }
           
           // Asegurar que el loader se muestre al menos 2 segundos
@@ -750,7 +984,7 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
           }, remainingTime);
         };
         img.onerror = (e) => {
-          console.error('❌ Failed to load tower icon:', e);
+          console.error('Failed to load tower icon:', e);
           
           // Asegurar que el loader se muestre al menos 2 segundos incluso en error
           const elapsedTime = Date.now() - loadStartTime.current;
@@ -766,7 +1000,7 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
       });
 
       map.current.on('error', (e) => {
-        console.error('❌ Map error:', e);
+        console.error('Map error:', e);
         setMapError('Error loading map. Please check your connection.');
         setIsLoading(false);
       });
@@ -778,7 +1012,7 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
         map.current?.remove();
       };
     } catch (error) {
-      console.error('❌ Failed to initialize map:', error);
+      console.error('Failed to initialize map:', error);
       setMapError('Failed to initialize map');
       setIsLoading(false);
     }
@@ -789,7 +1023,7 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
     if (!map.current) return;
     
     map.current.setStyle(mapStyles[currentMapStyle]);
-    console.log(`🎨 Map style changed to: ${currentMapStyle === 0 ? 'Dark' : currentMapStyle === 1 ? 'Light' : 'Streets'}`);
+    console.log(`Map style changed to: ${currentMapStyle === 0 ? 'Dark' : currentMapStyle === 1 ? 'Light' : 'Streets'}`);
   }, [currentMapStyle]);
 
   // Efecto para añadir capas cuando el mapa y datos estén listos
@@ -802,7 +1036,7 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
       if (!data) return;
       
       if (layer.id === 'existing-towers') {
-        console.log('🗼 Processing existing-towers layer');
+        console.log('Processing existing-towers layer');
         console.log('  - Data features:', data.features?.length);
         console.log('  - Icon exists:', map.current!.hasImage('tower-icon'));
         if (data.features?.length > 0) {
@@ -862,7 +1096,7 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
               }
             });
             
-            console.log(`✅ Added coverage area layer for: ${layer.name}`);
+            console.log(`Added coverage area layer for: ${layer.name}`);
           }
           
           // Luego agregar capa de iconos de torre encima
@@ -892,7 +1126,7 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
             }
           });
 
-          console.log(`✅ Added layer: ${layer.name} with tower icons`);
+          console.log(`Added layer: ${layer.name} with tower icons`);
           console.log(`  - Layer ID: ${layerId}`);
           console.log(`  - Source ID: ${sourceId}`);
           console.log(`  - Initial visibility: ${layer.visible ? 'visible' : 'none'}`);
@@ -901,7 +1135,7 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
           const colorExpression = getColorExpression(layer.property);
           
           if (layer.id === 'priority-school-index') {
-            console.log(`🎨 Priority School Index color setup:`);
+            console.log(`Priority School Index color setup:`);
             console.log(`  - Property: ${layer.property}`);
             console.log(`  - Color expression:`, colorExpression);
           }
@@ -933,7 +1167,7 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
             }
           });
 
-          console.log(`✅ Added layer: ${layer.name} with color scaling`);
+          console.log(`Added layer: ${layer.name} with color scaling`);
         }
       }
     });
@@ -999,7 +1233,7 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
         if (map.current!.getLayer(layerId)) {
           // Para existing-towers y optimal-tower-network, NO aplicar filtro del slider (mostrar todas las torres)
           if (layer.id === 'existing-towers' || layer.id === 'optimal-tower-network') {
-            console.log(`🗼 Skipping slider filter for ${layer.id}`);
+            console.log(`Skipping slider filter for ${layer.id}`);
             return;
           }
           
@@ -1012,11 +1246,11 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
             ['>=', ['get', layer.property], sliderValue]
           ] as any);
           
-          console.log(`🎚️ Applied slider filter to ${layer.name}: >= ${sliderValue}`);
+          console.log(`Applied slider filter to ${layer.name}: >= ${sliderValue}`);
         }
       });
     
-    console.log(`🎚️ Slider value: ${sliderValue}, showing points >= ${sliderValue}`);
+    console.log(`Slider value: ${sliderValue}, showing points >= ${sliderValue}`);
   }, [sliderValue, activeLayers]);
   // Efecto para aplicar filtros de conectividad a todas las capas visibles
   useEffect(() => {
@@ -1062,7 +1296,7 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
         }
       });
 
-    console.log(`🔗 Connectivity filters applied with slider >= ${sliderValue}:`, {
+    console.log(`Connectivity filters applied with slider >= ${sliderValue}:`, {
       connected: connectivityFilters.connected,
       notConnected: connectivityFilters.notConnected, 
       unknown: connectivityFilters.unknown
@@ -1079,8 +1313,10 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
           heatLayerVisible={activeLayers.some(l => l.id === 'climate-index' && l.visible)}
           onToggleHeatLayer={() => toggleLayer('climate-index')}
           onPriorityLevelChange={handlePriorityLevelChange}
+          onChildPriorityChange={handleChildPriorityChange}
           towerKValue={towerKValue}
           onTowerKValueChange={handleTowerKValueChange}
+          priorityLevels={priorityLevels}
         />
       </div>
 

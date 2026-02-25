@@ -22,7 +22,7 @@ const Slider: React.FC<SliderProps> = ({
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newValue = parseInt(e.target.value, 10);
-    console.log(`🎹️ Slider change:`, {
+    console.log(`Slider change:`, {
       newValue: newValue,
       min: min,
       max: max,

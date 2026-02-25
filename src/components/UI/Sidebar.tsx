@@ -19,6 +19,7 @@ interface LayerConfig {
   parentId?: string;
   children?: LayerConfig[];
   isIndependent?: boolean;
+  abbreviation?: string;
 }
 
 interface SidebarProps {
@@ -28,8 +29,14 @@ interface SidebarProps {
   heatLayerVisible: boolean;
   onToggleHeatLayer: () => void;
   onPriorityLevelChange: (layerId: string, level: 1 | 2 | 3 | 4 | 5) => void;
+  onChildPriorityChange: (layerId: string, level: 1 | 2 | 3 | 4 | 5) => void;
   towerKValue: 50 | 200;
   onTowerKValueChange: (kValue: 50 | 200) => void;
+  priorityLevels: {
+    climate: number;
+    social: number;
+    access: number;
+  };
 }
 
 const Sidebar: React.FC<SidebarProps> = ({ 
@@ -37,8 +44,10 @@ const Sidebar: React.FC<SidebarProps> = ({
   onToggleLayer,
   onToggleAllLayers,
   onPriorityLevelChange,
+  onChildPriorityChange,
   towerKValue,
   onTowerKValueChange,
+  priorityLevels,
 }) => {
 
   const [moreLayersExpanded, setMoreLayersExpanded] = useState(true);
@@ -48,6 +57,9 @@ const Sidebar: React.FC<SidebarProps> = ({
   // Filter priority layers and other layers (excluding children - they'll be rendered with their parents)
   const priorityLayers = activeLayers.filter(layer => layer.group === 'priority' && !layer.parentId);
   const otherLayers = activeLayers.filter(layer => layer.group === 'other' && !layer.parentId);
+  
+  // Check if any priority layer is active
+  const anyPriorityActive = priorityLayers.some(layer => layer.visible);
   
   // Toggle expand/collapse for parent layers
   const toggleExpand = (layerId: string) => {
@@ -72,10 +84,20 @@ const Sidebar: React.FC<SidebarProps> = ({
     return !!layer.lockedBy;
   };
 
+  // Check if a secondary layer is disabled (locked OR priority active)
+  const isSecondaryLayerDisabled = (layer: LayerConfig): boolean => {
+    // Las priority layers SIEMPRE se pueden toggle
+    if (layer.isPriorityLayer) return false;
+    // Si es independiente, nunca está deshabilitada
+    if (layer.isIndependent) return false;
+    // Si está bloqueada o hay alguna priority activa, está deshabilitada
+    return isLayerLocked(layer) || anyPriorityActive;
+  };
+
   // Handle toggle with lock check
   const handleLayerToggle = (layerId: string) => {
     const layer = activeLayers.find(l => l.id === layerId);
-    if (layer && !isLayerLocked(layer)) {
+    if (layer && !isSecondaryLayerDisabled(layer)) {
       onToggleLayer(layerId);
     }
   };
@@ -193,15 +215,16 @@ const Sidebar: React.FC<SidebarProps> = ({
               <div className={`expandable-layers ${moreLayersExpanded ? 'expanded' : 'collapsed'}`}>
                 {otherLayers.map((layer) => {
                   const locked = isLayerLocked(layer);
+                  const disabled = isSecondaryLayerDisabled(layer);
                   const hasChildren = getChildrenLayers(layer.id).length > 0;
                   const isExpanded = expandedParents.has(layer.id);
                   
                   return (
                   <div key={layer.id} className={`layer-item ${locked ? 'layer-locked' : ''}`}>
                     <div 
-                      className={`layer-toggle ${locked ? 'disabled' : ''}`} 
+                      className={`layer-toggle ${disabled ? 'disabled' : ''}`} 
                       onClick={() => handleLayerToggle(layer.id)}
-                      style={{ cursor: locked ? 'not-allowed' : 'pointer' }}
+                      style={{ cursor: disabled ? 'not-allowed' : 'pointer' }}
                     >
                       
                       {/* Icono de expandir/colapsar para padres con hijos */}
@@ -234,13 +257,13 @@ const Sidebar: React.FC<SidebarProps> = ({
                       
                       
                       {/* Toggle Switch */}
-                      <div className={`toggle-switch ${locked ? 'disabled' : ''}`}>
+                      <div className={`toggle-switch ${disabled ? 'disabled' : ''}`}>
                         <input
                           type="checkbox"
                           checked={layer.visible}
                           onChange={() => {}} // Controlado por el div
                           className="toggle-input"
-                          disabled={locked}
+                          disabled={disabled}
                         />
                         <div className={`toggle-track ${layer.visible ? 'active' : 'inactive'}`}>
                           <div className={`toggle-thumb ${layer.visible ? 'active' : 'inactive'}`} />
@@ -261,13 +284,25 @@ const Sidebar: React.FC<SidebarProps> = ({
                       <div className="child-layers-container">
                         {getChildrenLayers(layer.id).map((childLayer) => {
                           const childLocked = isLayerLocked(childLayer);
+                          const childDisabled = isSecondaryLayerDisabled(childLayer) || disabled;
+                          
+                          // Determinar si mostrar priority selector para este child
+                          // Solo mostrar si el parent tiene priority level 5
+                          let showChildPrioritySelector = false;
+                          if (layer.id === 'climate-index' && priorityLevels.climate === 5) {
+                            showChildPrioritySelector = true;
+                          } else if (layer.id === 'social-index' && priorityLevels.social === 5) {
+                            showChildPrioritySelector = true;
+                          } else if (layer.id === 'accessibility-index' && priorityLevels.access === 5) {
+                            showChildPrioritySelector = true;
+                          }
                           
                           return (
                             <div key={childLayer.id} className={`layer-item child-layer ${childLocked ? 'layer-locked' : ''}`}>
                               <div 
-                                className={`layer-toggle ${childLocked || locked ? 'disabled' : ''}`}
-                                onClick={() => !locked && !childLocked && handleLayerToggle(childLayer.id)}
-                                style={{ cursor: (childLocked || locked) ? 'not-allowed' : 'pointer' }}
+                                className={`layer-toggle ${childDisabled ? 'disabled' : ''}`}
+                                onClick={() => !childDisabled && handleLayerToggle(childLayer.id)}
+                                style={{ cursor: childDisabled ? 'not-allowed' : 'pointer' }}
                               >
                                 {/* Icono de la capa child */}
                                 <div className={`layer-icon-container ${childLayer.visible ? 'active' : ''}`}>
@@ -284,13 +319,13 @@ const Sidebar: React.FC<SidebarProps> = ({
                                 </div>
                                 
                                 {/* Toggle Switch para child */}
-                                <div className={`toggle-switch ${(childLocked || locked) ? 'disabled' : ''}`}>
+                                <div className={`toggle-switch ${childDisabled ? 'disabled' : ''}`}>
                                   <input
                                     type="checkbox"
                                     checked={childLayer.visible}
                                     onChange={() => {}}
                                     className="toggle-input"
-                                    disabled={childLocked || locked}
+                                    disabled={childDisabled}
                                   />
                                   <div className={`toggle-track ${childLayer.visible ? 'active' : 'inactive'}`}>
                                     <div className={`toggle-thumb ${childLayer.visible ? 'active' : 'inactive'}`} />
@@ -298,11 +333,11 @@ const Sidebar: React.FC<SidebarProps> = ({
                                 </div>
                               </div>
                               
-                              {/* Priority Selector para child - Solo visible cuando está BLOQUEADO */}
-                              {childLocked && (
+                              {/* Priority Selector para child - SOLO visible cuando parent = 5 */}
+                              {showChildPrioritySelector && (
                                 <PrioritySelector
                                   selectedLevel={childLayer.priorityLevel || 3}
-                                  onLevelChange={(level) => onPriorityLevelChange(childLayer.id, level)}
+                                  onLevelChange={(level) => onChildPriorityChange(childLayer.id, level)}
                                 />
                               )}
                             </div>
@@ -319,25 +354,33 @@ const Sidebar: React.FC<SidebarProps> = ({
             {/* Control para todas las capas */}
             <div className="layer-section">
               <div className="layer-item">
-                <div className="layer-toggle" onClick={(e) => {
-                  e.preventDefault();
-                  onToggleAllLayers(!activeLayers.every(l => l.visible));
-                }}>
-                  <div className={`layer-icon-container ${activeLayers.every(l => l.visible) ? 'active' : ''}`}>
-                    <MdLayers className={`layer-icon ${activeLayers.every(l => l.visible) ? 'active' : 'inactive'}`} />
+                <div 
+                  className={`layer-toggle ${anyPriorityActive ? 'disabled' : ''}`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    if (anyPriorityActive) return; // No hacer nada si hay priority activa
+                    const secondaryParentLayers = activeLayers.filter(l => l.group === 'other' && !l.parentId);
+                    const allSecondaryParentVisible = secondaryParentLayers.length > 0 && secondaryParentLayers.every(l => l.visible || l.lockedBy);
+                    onToggleAllLayers(!allSecondaryParentVisible);
+                  }}
+                  style={{ cursor: anyPriorityActive ? 'not-allowed' : 'pointer' }}
+                >
+                  <div className={`layer-icon-container ${activeLayers.filter(l => l.group === 'other' && !l.parentId).every(l => l.visible || l.lockedBy) ? 'active' : ''}`}>
+                    <MdLayers className={`layer-icon ${activeLayers.filter(l => l.group === 'other' && !l.parentId).every(l => l.visible || l.lockedBy) ? 'active' : 'inactive'}`} />
                   </div>
                   <div className="layer-info">
                     <span className="layer-name">All data layers</span>
-                    <p className="layer-description">Toggle all school data layers</p>
+                    <p className="layer-description">Toggle all secondary layers</p>
                   </div>
-                  <div className="toggle-switch">
+                  <div className={`toggle-switch ${anyPriorityActive ? 'disabled' : ''}`}>
                     <input
                       type="checkbox"
-                      checked={activeLayers.every(l => l.visible)}
-                      onChange={(e) => onToggleAllLayers(e.target.checked)}
+                      checked={activeLayers.filter(l => l.group === 'other' && !l.parentId).every(l => l.visible || l.lockedBy)}
+                      onChange={(e) => !anyPriorityActive && onToggleAllLayers(e.target.checked)}
                       className="toggle-input"
+                      disabled={anyPriorityActive}
                     />
-                    <div className={`toggle-track ${activeLayers.every(l => l.visible) ? 'active' : 'inactive'}`}>
+                    <div className={`toggle-track ${activeLayers.filter(l => l.group === 'other' && !l.parentId).every(l => l.visible || l.lockedBy) ? 'active' : 'inactive'}`}>
                       <div className={`toggle-thumb ${activeLayers.every(l => l.visible) ? 'active' : 'inactive'}`} />
                     </div>
                   </div>

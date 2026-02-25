@@ -27,7 +27,7 @@ const useGeoJSON = (url: string): UseGeoJSONReturn => {
       setLoading(true);
       setError(null);
 
-      console.log(`🌍 Fetching GeoJSON from: ${url}`);
+      console.log(`Fetching GeoJSON from: ${url}`);
       
       const response = await fetch(url);
       
@@ -44,7 +44,7 @@ const useGeoJSON = (url: string): UseGeoJSONReturn => {
       );
 
       if (!isAcceptableContentType) {
-        console.warn(`⚠️ Unexpected content type: ${contentType}. Proceeding anyway...`);
+        console.warn(`Unexpected content type: ${contentType}. Proceeding anyway...`);
       }
 
       const geojsonData: SchoolsGeoJSON = await response.json();
@@ -63,8 +63,8 @@ const useGeoJSON = (url: string): UseGeoJSONReturn => {
         (feature.properties as any).connectivity_status = getRandomConnectivityStatus();
       });
 
-      console.log(`✅ GeoJSON loaded successfully!`);
-      console.log(`📊 Data summary:`, {
+      console.log(`GeoJSON loaded successfully!`);
+      console.log(`Data summary:`, {
         type: geojsonData.type,
         name: geojsonData.name || 'Unnamed',
         totalFeatures: geojsonData.features.length,
@@ -75,7 +75,7 @@ const useGeoJSON = (url: string): UseGeoJSONReturn => {
       // Log data structure for development verification
       if (geojsonData.features.length > 0) {
         const sample = geojsonData.features[0];
-        console.log(`🏫 Sample school data:`, {
+        console.log(`Sample school data:`, {
           schoolName: sample.properties['School Name'],
           country: sample.properties['Country Name'],
           heatIndex: sample.properties['HeatIDX_school_100'],
@@ -86,7 +86,7 @@ const useGeoJSON = (url: string): UseGeoJSONReturn => {
       setData(geojsonData);
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Unknown error occurred';
-      console.error('❌ Error loading GeoJSON:', errorMessage);
+      console.error('Error loading GeoJSON:', errorMessage);
       setError(errorMessage);
       setData(null);
     } finally {
@@ -98,7 +98,7 @@ const useGeoJSON = (url: string): UseGeoJSONReturn => {
    * Refetch data - useful for retrying failed requests
    */
   const refetch = useCallback(async (): Promise<void> => {
-    console.log('🔄 Refetching GeoJSON data...');
+    console.log('Refetching GeoJSON data...');
     await fetchData();
   }, [fetchData]);
 
