@@ -1,6 +1,4 @@
 import React, { useMemo, useState, useEffect } from 'react';
-import { TbPlugConnected } from 'react-icons/tb';
-import { MdSchool } from 'react-icons/md';
 
 interface FilterState {
   [key: string]: boolean;

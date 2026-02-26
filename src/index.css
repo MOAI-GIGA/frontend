@@ -1571,27 +1571,7 @@ body {
 }
 
 /* Responsive */
-@media (max-width: 768px) {
-  .sidebar-expanded {
-    width: 260px;
-  }
-  
-  .sidebar-collapsed {
-    width: 50px;
-  }
-  
-  .sidebar-collapsed-toggle {
-    width: 28px;
-    height: 28px;
-    top: 8px;
-    left: 8px;
-  }
-  
-  .sidebar-collapsed-toggle svg {
-    width: 14px;
-    height: 14px;
-  }
-}
+/* Nota: Media queries para sidebar se encuentran en la sección RESPONSIVE DESIGN al final del archivo */
 
 /* Map Controls */
 .map-controls {
@@ -1649,19 +1629,7 @@ body {
   box-shadow: inset 0 0 0 2px #2563eb;
 }
 
-/* Responsive adjustments for map controls */
-@media (max-width: 768px) {
-  .map-controls {
-    top: 10px;
-    right: 10px;
-    gap: 8px;
-  }
-  
-  .map-control-button {
-    width: 40px;
-    height: 40px;
-  }
-}
+/* Nota: Media queries para map controls se encuentran en la sección RESPONSIVE DESIGN al final del archivo */
 
 /* Connectivity Filter - Bottom Right Corner */
 .connectivity-filter-container {
@@ -1791,35 +1759,7 @@ body {
   text-align: center;
 }
 
-/* Responsive adjustments for connectivity filter */
-@media (max-width: 768px) {
-  .connectivity-filter-container {
-    bottom: 10px;
-    right: 10px;
-    max-width: 240px;
-    max-height: 380px;
-  }
-
-  .filters-navbar {
-    padding: 12px 16px;
-  }
-
-  .filters-navbar-title {
-    font-size: 14px;
-  }
-
-  .connectivity-filter-content {
-    padding: 12px 14px;
-  }
-  
-  .connectivity-filter-title {
-    font-size: 13px;
-  }
-  
-  .connectivity-label {
-    font-size: 12px;
-  }
-}
+/* Nota: Media queries para connectivity filter se encuentran en la sección RESPONSIVE DESIGN al final del archivo */
 
 /* Tower Markers - Custom HTML markers for existing towers */
 .tower-marker {
@@ -1832,4 +1772,237 @@ body {
 
 .maplibregl-popup {
   z-index: 9998;
+}
+
+/* ===== RESPONSIVE DESIGN ===== */
+
+/* Laptops pequeños (14 pulgadas, 1366px) */
+@media (max-width: 1366px) {
+  .sidebar-expanded {
+    width: 300px;
+  }
+
+  .global-slider-container {
+    min-width: 380px;
+    padding: 14px 20px;
+  }
+
+  .connectivity-filter-container {
+    max-width: 240px;
+    max-height: 420px;
+  }
+}
+
+/* Tablets landscape y laptops muy pequeños (1024px) */
+@media (max-width: 1024px) {
+  .sidebar-expanded {
+    width: 280px;
+  }
+
+  .global-slider-container {
+    min-width: 320px;
+    padding: 12px 18px;
+    left: 50%;
+    bottom: 15px;
+  }
+
+  .slider-title {
+    font-size: 13px;
+  }
+
+  .slider-value {
+    font-size: 16px;
+    padding: 3px 10px;
+  }
+
+  .connectivity-filter-container {
+    max-width: 220px;
+    max-height: 380px;
+    bottom: 15px;
+    right: 15px;
+  }
+
+  .map-controls {
+    top: 15px;
+    right: 15px;
+  }
+}
+
+/* Tablets portrait (768px) */
+@media (max-width: 768px) {
+  .giga-maps-app {
+    flex-direction: column;
+  }
+
+  .sidebar-expanded {
+    width: 100%;
+    height: auto;
+    max-height: 50vh;
+    border-right: none;
+    border-bottom: 1px solid #2d3748;
+  }
+
+  .sidebar-collapsed {
+    width: 100%;
+    height: 50px;
+  }
+
+  .sidebar-scrollable-content {
+    max-height: calc(50vh - 120px);
+  }
+
+  .global-slider-container {
+    min-width: 280px;
+    padding: 10px 16px;
+    bottom: 90px;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  .slider-title {
+    font-size: 12px;
+  }
+
+  .slider-value {
+    font-size: 14px;
+    padding: 2px 8px;
+  }
+
+  .slider-labels span {
+    font-size: 9px;
+  }
+
+  .map-controls {
+    top: auto;
+    bottom: 100px;
+    right: 10px;
+  }
+}
+
+/* Móviles grandes (480px) */
+@media (max-width: 480px) {
+  .sidebar-expanded {
+    max-height: 60vh;
+  }
+
+  .sidebar-header {
+    padding: 16px;
+  }
+
+  .sidebar-title {
+    font-size: 16px;
+  }
+
+  .sidebar-subtitle {
+    font-size: 12px;
+  }
+
+  .sidebar-content {
+    padding: 16px;
+  }
+
+  .global-slider-container {
+    min-width: calc(100vw - 40px);
+    max-width: 300px;
+    padding: 8px 12px;
+    bottom: 70px;
+  }
+
+  .slider-title {
+    font-size: 11px;
+  }
+
+  .slider-value {
+    font-size: 13px;
+    padding: 2px 6px;
+  }
+
+  .slider-labels {
+    margin-top: 4px;
+  }
+
+  .slider-labels span {
+    font-size: 8px;
+  }
+
+  .connectivity-filter-container {
+    bottom: 70px;
+    right: 5px;
+    max-width: 180px;
+    max-height: 250px;
+  }
+
+  .filters-navbar {
+    padding: 8px 10px;
+  }
+
+  .filters-navbar-title {
+    font-size: 12px;
+  }
+
+  .connectivity-filter-content {
+    padding: 8px 10px;
+    gap: 4px;
+  }
+
+  .connectivity-filter-title {
+    font-size: 11px;
+  }
+
+  .connectivity-label {
+    font-size: 10px;
+  }
+
+  .connectivity-checkbox-custom {
+    width: 16px;
+    height: 16px;
+  }
+
+  .map-controls {
+    bottom: 80px;
+    right: 5px;
+    gap: 6px;
+  }
+
+  .map-control-button {
+    width: 36px;
+    height: 36px;
+  }
+
+  .layer-name {
+    font-size: 13px;
+  }
+
+  .layer-description {
+    font-size: 11px;
+  }
+
+  .section-title {
+    font-size: 12px;
+  }
+}
+
+/* Móviles pequeños (360px) */
+@media (max-width: 360px) {
+  .global-slider-container {
+    min-width: calc(100vw - 20px);
+    padding: 6px 10px;
+  }
+
+  .connectivity-filter-container {
+    max-width: 160px;
+    max-height: 220px;
+  }
+
+  .filters-navbar-title {
+    font-size: 11px;
+  }
+
+  .connectivity-filter-title {
+    font-size: 10px;
+  }
+
+  .connectivity-label {
+    font-size: 9px;
+  }
 }
