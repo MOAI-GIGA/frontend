@@ -168,23 +168,6 @@ body {
   gap: 12px;
 }
 
-.connectivity-dot {
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-}
-
-.connectivity-dot.connected {
-  background-color: #10b981;
-}
-
-.connectivity-dot.not-connected {
-  background-color: #ef4444;
-}
-
-.connectivity-dot.unknown {
-  background-color: #0f0bf5;
-}
 
 .legend-text {
   color: #d1d5db;
@@ -1687,36 +1670,58 @@ body {
   right: 20px;
   background-color: rgba(26, 29, 41, 0.95);
   border-radius: 12px;
-  padding: 16px 20px;
-  min-width: 280px;
+  max-width: 260px;
+  max-height: 450px;
   z-index: 10;
   border: 1px solid #2d3748;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
   backdrop-filter: blur(4px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  scrollbar-width: thin;
+  scrollbar-color: #374151 transparent;
+}
+
+.filters-navbar {
+  padding: 16px 20px;
+  border-bottom: 1px solid #2d3748;
+  background-color: rgba(26, 29, 41, 0.95);
+  flex-shrink: 0;
+}
+
+.filters-navbar-title {
+  color: white;
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0;
 }
 
 .connectivity-filter-content {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 10px;
+  padding: 14px 16px;
+  flex: 1;
 }
 
 .connectivity-filter-header {
   display: flex;
-  justify-content: center;
+  justify-content: space-between;
   align-items: center;
 }
 
 .connectivity-filter-title {
   color: white;
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .connectivity-options {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
 }
 
 .connectivity-option {
@@ -1727,10 +1732,10 @@ body {
 .connectivity-checkbox-label {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   cursor: pointer;
   width: 100%;
-  padding: 8px;
+  padding: 6px 4px;
   border-radius: 6px;
   transition: all 0.2s ease;
 }
@@ -1773,16 +1778,9 @@ body {
   flex: 1;
 }
 
-.connectivity-dot {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-
 .connectivity-label {
   color: white;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 400;
 }
 
@@ -1798,8 +1796,20 @@ body {
   .connectivity-filter-container {
     bottom: 10px;
     right: 10px;
-    min-width: 260px;
-    padding: 14px 16px;
+    max-width: 240px;
+    max-height: 380px;
+  }
+
+  .filters-navbar {
+    padding: 12px 16px;
+  }
+
+  .filters-navbar-title {
+    font-size: 14px;
+  }
+
+  .connectivity-filter-content {
+    padding: 12px 14px;
   }
   
   .connectivity-filter-title {
@@ -1807,7 +1817,7 @@ body {
   }
   
   .connectivity-label {
-    font-size: 13px;
+    font-size: 12px;
   }
 }
 

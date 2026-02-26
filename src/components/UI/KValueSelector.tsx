@@ -26,7 +26,7 @@ const KValueSelector: React.FC<KValueSelectorProps> = ({
             }}
             aria-label={`Network range ${kValue}km`}
           >
-            {kValue}km
+            {kValue}
           </button>
         ))}
       </div>

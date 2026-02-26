@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState, useCallback } from 'react';
+import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import maplibregl from 'maplibre-gl';
 import { useGeoJSON } from '../../hooks';
 import { Sidebar, Slider, MapControls, ConnectivityFilter, LoaderModal } from '../UI';
@@ -373,6 +373,16 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
     notConnected: true,
     unknown: true,
   });
+
+  // Estado para filtros de electricity availability
+  const [electricityFilters, setElectricityFilters] = useState({
+    electricityConnected: true,
+    electricityNotConnected: true,
+    electricityUnknown: true,
+  });
+
+  // Estado para filtros de education level
+  const [educationFilters, setEducationFilters] = useState<{ [key: string]: boolean }>({});
   
   // Estado para controlar el estilo del mapa
   const [currentMapStyle, setCurrentMapStyle] = useState(0);
@@ -501,6 +511,59 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
     zoom: 6,
     attributionControl: false,
   };
+
+  // Función para calcular distancia haversine entre dos puntos geográficos (en metros)
+  const calculateDistance = (lat1: number, lon1: number, lat2: number, lon2: number): number => {
+    const R = 6371000; // Radio de la Tierra en metros
+    const φ1 = lat1 * Math.PI / 180;
+    const φ2 = lat2 * Math.PI / 180;
+    const Δφ = (lat2 - lat1) * Math.PI / 180;
+    const Δλ = (lon2 - lon1) * Math.PI / 180;
+
+    const a = Math.sin(Δφ/2) * Math.sin(Δφ/2) +
+              Math.cos(φ1) * Math.cos(φ2) *
+              Math.sin(Δλ/2) * Math.sin(Δλ/2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+
+    return R * c; // Distancia en metros
+  };
+
+  // Función para calcular qué escuelas están cubiertas por torres prioritarias
+  const calculateCoveredSchools = useMemo(() => {
+    if (!priorityData?.features || !towersOptimalData?.features) {
+      console.log('Cannot calculate covered schools - missing data:', {
+        hasSchools: !!priorityData?.features,
+        hasTowers: !!towersOptimalData?.features
+      });
+      return new Set<string>();
+    }
+
+    const coveredSchoolIds = new Set<string>();
+
+    // Para cada escuela
+    priorityData.features.forEach((school: any) => {
+      const schoolLon = school.geometry.coordinates[0];
+      const schoolLat = school.geometry.coordinates[1];
+      const schoolId = school.properties.school_id_giga;
+
+      // Verificar si está dentro del radio de alguna torre
+      towersOptimalData.features.forEach((tower: any) => {
+        const towerLon = tower.geometry.coordinates[0];
+        const towerLat = tower.geometry.coordinates[1];
+        const towerRadius = tower.properties.R_m; // Radio en metros
+
+        const distance = calculateDistance(schoolLat, schoolLon, towerLat, towerLon);
+
+        if (distance <= towerRadius) {
+          coveredSchoolIds.add(schoolId);
+        }
+      });
+    });
+
+    console.log(`Covered schools calculated: ${coveredSchoolIds.size} out of ${priorityData.features.length} total schools`);
+    console.log(`Total towers: ${towersOptimalData.features.length}`);
+    return coveredSchoolIds;
+  }, [priorityData, towersOptimalData]);
 
   // Toggle para capas individuales con lógica de prioridad y parent-child
   const toggleLayer = (layerId: string) => {
@@ -691,6 +754,18 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
   const handleConnectivityChange = (filters: { connected: boolean; notConnected: boolean; unknown: boolean }) => {
     setConnectivityFilters(filters);
     console.log('Connectivity filters updated:', filters);
+  };
+
+  // Actualizar filtros de electricity
+  const handleElectricityChange = (filters: { electricityConnected: boolean; electricityNotConnected: boolean; electricityUnknown: boolean }) => {
+    setElectricityFilters(filters);
+    console.log('Electricity filters updated:', filters);
+  };
+
+  // Actualizar filtros de education level
+  const handleEducationChange = (filters: { [key: string]: boolean }) => {
+    setEducationFilters(filters);
+    console.log('Education filters updated:', filters);
   };
 
   // Manejar cambio de nivel de prioridad
@@ -965,38 +1040,78 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
 </svg>
         `;
         
-        // Convertir SVG a imagen
-        const img = new Image(32, 32);
-        img.onload = () => {
-          if (map.current) {
-            map.current.addImage('tower-icon', img);
-            console.log('Tower icon loaded successfully');
+        // Convertir SVG de torre a imagen
+        const towerImg = new Image(32, 32);
+        
+        // SVG de casa (monocromático en negro para usar con SDF y icon-color)
+        const houseSvg = `
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100" fill="none" stroke="#000000" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M 20 90 L 20 40 L 50 15 L 80 40 L 80 90 Z" />
+  <line x1="10" y1="90" x2="90" y2="90" />
+  <rect x="42" y="65" width="16" height="25" />
+  <line x1="50" y1="65" x2="50" y2="90" />
+  <rect x="28" y="48" width="10" height="10" />
+  <rect x="28" y="65" width="10" height="10" />
+  <rect x="62" y="48" width="10" height="10" />
+  <rect x="62" y="65" width="10" height="10" />
+  <line x1="50" y1="15" x2="50" y2="0" />
+  <path d="M 50 0 L 70 5 L 50 10" fill="#000000" stroke="none" />
+</svg>
+        `;
+        
+        // Convertir SVG de casa a imagen
+        const houseImg = new Image(32, 32);
+        
+        let towerLoaded = false;
+        let houseLoaded = false;
+        
+        const checkBothLoaded = () => {
+          if (towerLoaded && houseLoaded) {
+            // Asegurar que el loader se muestre al menos 2 segundos
+            const elapsedTime = Date.now() - loadStartTime.current;
+            const remainingTime = Math.max(0, 2000 - elapsedTime);
+            
+            setTimeout(() => {
+              setIsLoading(false);
+              setMapError(null);
+              setMapLoaded(true);
+            }, remainingTime);
           }
-          
-          // Asegurar que el loader se muestre al menos 2 segundos
-          const elapsedTime = Date.now() - loadStartTime.current;
-          const remainingTime = Math.max(0, 2000 - elapsedTime);
-          
-          setTimeout(() => {
-            setIsLoading(false);
-            setMapError(null);
-            setMapLoaded(true);
-          }, remainingTime);
         };
-        img.onerror = (e) => {
+        
+        towerImg.onload = () => {
+          if (map.current) {
+            map.current.addImage('tower-icon', towerImg);
+            console.log('Tower icon loaded successfully');
+            towerLoaded = true;
+            checkBothLoaded();
+          }
+        };
+        
+        towerImg.onerror = (e) => {
           console.error('Failed to load tower icon:', e);
-          
-          // Asegurar que el loader se muestre al menos 2 segundos incluso en error
-          const elapsedTime = Date.now() - loadStartTime.current;
-          const remainingTime = Math.max(0, 2000 - elapsedTime);
-          
-          setTimeout(() => {
-            setIsLoading(false);
-            setMapError(null);
-            setMapLoaded(true);
-          }, remainingTime);
+          towerLoaded = true;
+          checkBothLoaded();
         };
-        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(towerSvg);
+        
+        houseImg.onload = () => {
+          if (map.current) {
+            // Añadir como SDF (Signed Distance Field) para permitir colorear el icono dinámicamente
+            map.current.addImage('house-icon', houseImg, { sdf: true });
+            console.log('House icon loaded successfully as SDF (colorable)');
+            houseLoaded = true;
+            checkBothLoaded();
+          }
+        };
+        
+        houseImg.onerror = (e) => {
+          console.error('Failed to load house icon:', e);
+          houseLoaded = true;
+          checkBothLoaded();
+        };
+        
+        towerImg.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(towerSvg);
+        houseImg.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(houseSvg);
       });
 
       map.current.on('error', (e) => {
@@ -1167,6 +1282,61 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
           });
 
           console.log(`Added layer: ${layer.name} with color scaling`);
+          
+          // Si es la capa de escuelas prioritarias, preparar capa de escuelas cubiertas
+          if (layer.id === 'priority-school-index') {
+            const coveredSourceId = `${layerId}-covered-source`;
+            const coveredLayerId = `${layerId}-covered`;
+            
+            console.log(`🏠 Creating covered schools layer:`, {
+              sourceId: coveredSourceId,
+              layerId: coveredLayerId,
+              hasHouseIcon: map.current!.hasImage('house-icon')
+            });
+            
+            // Crear fuente y capa vacías inicialmente
+            if (!map.current!.getSource(coveredSourceId)) {
+              // Obtener expresión de color basada en el índice de prioridad
+              const colorExpression = getColorExpression(layer.property);
+              
+              map.current!.addSource(coveredSourceId, {
+                type: 'geojson',
+                data: {
+                  type: 'FeatureCollection',
+                  features: []
+                },
+                cluster: false,
+              });
+              
+              map.current!.addLayer({
+                id: coveredLayerId,
+                type: 'symbol',
+                source: coveredSourceId,
+                layout: {
+                  'icon-image': 'house-icon',
+                  'icon-size': [
+                    'interpolate',
+                    ['linear'],
+                    ['zoom'],
+                    1, 0.22,
+                    5, 0.32,
+                    8, 0.48,
+                    10, 0.68,
+                    15, 0.95
+                  ],
+                  'icon-allow-overlap': true,
+                  'icon-ignore-placement': true,
+                  'visibility': 'none'
+                },
+                paint: {
+                  'icon-opacity': 1,
+                  'icon-color': colorExpression as any // Color dinámico basado en prioridad
+                }
+              }, layerId); // Agregar la capa justo después de la capa de escuelas para que aparezca encima
+              
+              console.log(`✅ Covered schools layer created with dynamic coloring`);
+            }
+          }
         }
       }
     });
@@ -1189,7 +1359,7 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
         });
       }
     }
-  }, [mapLoaded, climateData, socialData, connectivityData, priorityData, towersOptimalData, accessData, towersExistingData, currentMapStyle]);
+  }, [mapLoaded, climateData, socialData, connectivityData, priorityData, towersOptimalData, accessData, towersExistingData, currentMapStyle, calculateCoveredSchools]);
 
   // Efecto para controlar visibilidad de capas
   useEffect(() => {
@@ -1218,8 +1388,67 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
           );
         }
       }
+      
+      // También controlar capa de escuelas cubiertas para priority-school-index
+      if (layer.id === 'priority-school-index') {
+        const coveredLayerId = `${layerId}-covered`;
+        if (map.current!.getLayer(coveredLayerId)) {
+          // Mostrar escuelas cubiertas solo si tanto la capa de escuelas como la de torres están visibles
+          const towersLayer = activeLayers.find(l => l.id === 'optimal-tower-network');
+          const showCovered = layer.visible && towersLayer?.visible;
+          
+          console.log(`🏠 Covered schools visibility check:`, {
+            layerId: coveredLayerId,
+            schoolsVisible: layer.visible,
+            towersVisible: towersLayer?.visible,
+            showCovered
+          });
+          
+          map.current!.setLayoutProperty(
+            coveredLayerId,
+            'visibility',
+            showCovered ? 'visible' : 'none'
+          );
+          console.log(`Covered schools layer ${showCovered ? '✅ VISIBLE' : '❌ HIDDEN'}`);
+        } else {
+          console.log(`⚠️ Covered layer ${coveredLayerId} not found`);
+        }
+      }
     });
   }, [activeLayers]);
+
+  // Efecto para actualizar datos de escuelas cubiertas cuando cambie el cálculo
+  useEffect(() => {
+    if (!map.current || !mapLoaded) {
+      console.log('Cannot update covered schools layer:', {
+        hasMap: !!map.current,
+        mapLoaded
+      });
+      return;
+    }
+
+    const coveredSourceId = 'priority-school-index-layer-covered-source';
+    const source = map.current.getSource(coveredSourceId) as maplibregl.GeoJSONSource;
+    
+    if (!source) {
+      console.log('Covered schools source not found yet');
+      return;
+    }
+    
+    if (source && priorityData?.features) {
+      const coveredSchoolsData: any = {
+        type: 'FeatureCollection',
+        features: priorityData.features.filter((school: any) => {
+          const schoolId = school.properties.school_id_giga;
+          return calculateCoveredSchools.has(schoolId);
+        })
+      };
+      
+      source.setData(coveredSchoolsData);
+      console.log(`✅ Updated covered schools data: ${coveredSchoolsData.features.length} schools covered out of ${priorityData.features.length} total`);
+      console.log(`Note: Circle visibility is handled by connectivity/electricity filter effect`);
+    }
+  }, [calculateCoveredSchools, priorityData, mapLoaded]);
 
   // Efecto para aplicar filtro del slider a las capas visibles (sin conectividad)
   useEffect(() => {
@@ -1251,18 +1480,18 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
     
     console.log(`Slider value: ${sliderValue}, showing points >= ${sliderValue}`);
   }, [sliderValue, activeLayers]);
-  // Efecto para aplicar filtros de conectividad a todas las capas visibles
+  // Efecto para aplicar filtros de conectividad y electricity a todas las capas visibles
   useEffect(() => {
     if (!map.current || !connectivityData) return;
 
-    // Aplicar filtros de conectividad a todas las capas de escuelas visibles
+    // Aplicar filtros a todas las capas de escuelas visibles
     activeLayers
       .filter(layer => layer.visible && layer.layer === 'school')
       .forEach(layer => {
         const layerId = `${layer.id}-layer`;
         if (!map.current!.getLayer(layerId)) return;
 
-        // Crear filtro basado en los estados seleccionados
+        // Crear filtro de conectividad
         const connectivityConditions = [];
         if (connectivityFilters.connected) {
           connectivityConditions.push(['==', ['get', 'connectivity_status'], 'connected']);
@@ -1274,33 +1503,137 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
           connectivityConditions.push(['==', ['get', 'connectivity_status'], 'unknown']);
         }
 
+        // Crear filtro de electricity availability
+        const electricityConditions = [];
+        if (electricityFilters.electricityConnected) {
+          electricityConditions.push(['==', ['get', 'electricity_availability'], 'Yes']);
+        }
+        if (electricityFilters.electricityNotConnected) {
+          electricityConditions.push(['==', ['get', 'electricity_availability'], 'No']);
+        }
+        if (electricityFilters.electricityUnknown) {
+          // Captura valores null, undefined y cualquier otro valor que no sea "Yes" o "No"
+          electricityConditions.push([
+            'all',
+            ['!=', ['get', 'electricity_availability'], 'Yes'],
+            ['!=', ['get', 'electricity_availability'], 'No']
+          ]);
+        }
+
+        // Crear filtro de education level
+        const educationConditions: any[] = [];
+        const selectedEducationLevels = Object.entries(educationFilters)
+          .filter(([_, selected]) => selected)
+          .map(([level, _]) => level);
+
+        if (selectedEducationLevels.length > 0) {
+          selectedEducationLevels.forEach(level => {
+            educationConditions.push(['==', ['get', 'education_level'], level]);
+          });
+        }
+
         // Combinar con filtro de slider existente
-        // Filtro: valores >= sliderValue
         const sliderFilter: any = [
           'all',
           ['has', layer.property],
           ['>=', ['get', layer.property], sliderValue]
         ];
 
-        // Si no hay condiciones de conectividad seleccionadas, ocultar todos los puntos
-        if (connectivityConditions.length === 0) {
+        // Si no hay condiciones seleccionadas, ocultar todos los puntos
+        if (connectivityConditions.length === 0 || electricityConditions.length === 0) {
           map.current!.setFilter(layerId, ['==', ['get', 'connectivity_status'], 'none'] as any);
         } else {
           const connectivityFilter: any = connectivityConditions.length === 1 
             ? connectivityConditions[0]
             : ['any', ...connectivityConditions];
           
-          // Combinar filtros de slider y conectividad
-          map.current!.setFilter(layerId, ['all', sliderFilter, connectivityFilter] as any);
+          const electricityFilter: any = electricityConditions.length === 1
+            ? electricityConditions[0]
+            : ['any', ...electricityConditions];
+          
+          // Crear filtro de education level si hay selecciones
+          const educationFilter: any = educationConditions.length === 0 
+            ? null 
+            : educationConditions.length === 1 
+              ? educationConditions[0]
+              : ['any', ...educationConditions];
+          
+          // Para priority-school-index, añadir filtro para ocultar escuelas cubiertas si las torres están visibles
+          let finalFilter: any;
+          if (layer.id === 'priority-school-index') {
+            const towersLayer = activeLayers.find(l => l.id === 'optimal-tower-network');
+            const shouldHideCovered = towersLayer?.visible && calculateCoveredSchools.size > 0;
+            
+            if (shouldHideCovered) {
+              // Crear condición para excluir escuelas cubiertas
+              const coveredIds = Array.from(calculateCoveredSchools);
+              const notCoveredCondition: any = ['!', ['in', ['get', 'school_id_giga'], ['literal', coveredIds]]];
+              
+              // Combinar todos los filtros: slider AND connectivity AND electricity AND (education) AND not covered
+              if (educationFilter) {
+                finalFilter = ['all', sliderFilter, connectivityFilter, electricityFilter, educationFilter, notCoveredCondition];
+              } else {
+                finalFilter = ['all', sliderFilter, connectivityFilter, electricityFilter, notCoveredCondition];
+              }
+              console.log(`🔵 Applied filter hiding ${coveredIds.length} covered schools`);
+            } else {
+              // Combinar todos los filtros: slider AND connectivity AND electricity AND (education)
+              if (educationFilter) {
+                finalFilter = ['all', sliderFilter, connectivityFilter, electricityFilter, educationFilter];
+              } else {
+                finalFilter = ['all', sliderFilter, connectivityFilter, electricityFilter];
+              }
+            }
+          } else {
+            // Para otras capas, solo slider, connectivity, electricity y education
+            if (educationFilter) {
+              finalFilter = ['all', sliderFilter, connectivityFilter, electricityFilter, educationFilter];
+            } else {
+              finalFilter = ['all', sliderFilter, connectivityFilter, electricityFilter];
+            }
+          }
+          
+          map.current!.setFilter(layerId, finalFilter as any);
+        }
+        
+        // También aplicar los mismos filtros a la capa de escuelas cubiertas si existe
+        if (layer.id === 'priority-school-index') {
+          const coveredLayerId = `${layerId}-covered`;
+          if (map.current!.getLayer(coveredLayerId)) {
+            if (connectivityConditions.length === 0 || electricityConditions.length === 0) {
+              map.current!.setFilter(coveredLayerId, ['==', ['get', 'connectivity_status'], 'none'] as any);
+            } else {
+              const connectivityFilter: any = connectivityConditions.length === 1 
+                ? connectivityConditions[0]
+                : ['any', ...connectivityConditions];
+              
+              const electricityFilter: any = electricityConditions.length === 1
+                ? electricityConditions[0]
+                : ['any', ...electricityConditions];
+              
+              // Crear filtro de education level para covered layer también
+              const educationFilter: any = educationConditions.length === 0 
+                ? null 
+                : educationConditions.length === 1 
+                  ? educationConditions[0]
+                  : ['any', ...educationConditions];
+              
+              if (educationFilter) {
+                map.current!.setFilter(coveredLayerId, ['all', sliderFilter, connectivityFilter, electricityFilter, educationFilter] as any);
+              } else {
+                map.current!.setFilter(coveredLayerId, ['all', sliderFilter, connectivityFilter, electricityFilter] as any);
+              }
+            }
+          }
         }
       });
 
-    console.log(`Connectivity filters applied with slider >= ${sliderValue}:`, {
-      connected: connectivityFilters.connected,
-      notConnected: connectivityFilters.notConnected, 
-      unknown: connectivityFilters.unknown
+    console.log(`Filters applied with slider >= ${sliderValue}:`, {
+      connectivity: connectivityFilters,
+      electricity: electricityFilters,
+      education: educationFilters
     });
-  }, [connectivityFilters, activeLayers, sliderValue, connectivityData]);
+  }, [connectivityFilters, electricityFilters, educationFilters, activeLayers, sliderValue, connectivityData, calculateCoveredSchools]);
   return (
     <div className={`giga-maps-app ${className}`}>
       {/* Sidebar - Fixed Left Panel */}
@@ -1350,7 +1683,13 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
           connected={connectivityFilters.connected}
           notConnected={connectivityFilters.notConnected}
           unknown={connectivityFilters.unknown}
+          electricityConnected={electricityFilters.electricityConnected}
+          electricityNotConnected={electricityFilters.electricityNotConnected}
+          electricityUnknown={electricityFilters.electricityUnknown}
+          educationLevel={educationFilters}
           onChange={handleConnectivityChange}
+          onElectricityChange={handleElectricityChange}
+          onEducationChange={handleEducationChange}
           connectivityData={connectivityData}
         />
         
