@@ -93,7 +93,10 @@ const Sidebar: React.FC<SidebarProps> = ({
   const priorityLayers = activeLayers.filter(
     (layer) => layer.group === 'priority' && !layer.parentId,
   );
-  const otherLayers = activeLayers.filter((layer) => layer.group === 'other' && !layer.parentId);
+  const existingTowersLayer = activeLayers.find((layer) => layer.id === 'existing-towers');
+  const otherLayers = activeLayers.filter(
+    (layer) => layer.group === 'other' && !layer.parentId && layer.id !== 'existing-towers',
+  );
 
   // Check if any priority layer is active
   const anyPriorityActive = priorityLayers.some((layer) => layer.visible);
@@ -423,6 +426,42 @@ const Sidebar: React.FC<SidebarProps> = ({
                 })}
               </div>
             </div>
+
+            {/* Existing Towers Layer - Independent section */}
+            {existingTowersLayer && (
+              <div className="layer-section">
+                <div className="layer-item">
+                  <div
+                    className="layer-toggle"
+                    onClick={() => handleLayerToggle(existingTowersLayer.id)}
+                  >
+                    {/* Icono de la capa */}
+                    <div className={`layer-icon-container ${existingTowersLayer.visible ? 'active' : ''}`}>
+                      {getLayerIcon(existingTowersLayer)}
+                    </div>
+
+                    {/* Información de la capa */}
+                    <div className="layer-info">
+                      <span className="layer-name">{existingTowersLayer.name}</span>
+                      <p className="layer-description">{existingTowersLayer.description}</p>
+                    </div>
+
+                    {/* Toggle Switch */}
+                    <div className="toggle-switch">
+                      <input
+                        type="checkbox"
+                        checked={existingTowersLayer.visible}
+                        onChange={() => {}} // Controlado por el div
+                        className="toggle-input"
+                      />
+                      <div className={`toggle-track ${existingTowersLayer.visible ? 'active' : 'inactive'}`}>
+                        <div className={`toggle-thumb ${existingTowersLayer.visible ? 'active' : 'inactive'}`} />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
 
             {/* Control para todas las capas */}
             <div className="layer-section">
