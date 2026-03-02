@@ -869,13 +869,13 @@ body {
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
   width: 100%;
   max-width: 400px;
-  animation: loginModalSlide 0.3s ease-out;
+  animation: loginModalSlide 0.4s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 @keyframes loginModalSlide {
   from {
     opacity: 0;
-    transform: translateY(-20px) scale(0.95);
+    transform: translateY(-30px) scale(0.95);
   }
   to {
     opacity: 1;
@@ -968,7 +968,27 @@ body {
   padding: 12px 16px;
   color: white;
   font-size: 16px;
-  transition: all 0.2s;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  animation: fadeInUp 0.5s ease-out backwards;
+}
+
+.login-form-group:nth-child(1) .login-form-input {
+  animation-delay: 0.1s;
+}
+
+.login-form-group:nth-child(2) .login-form-input {
+  animation-delay: 0.2s;
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .login-form-input:focus {
@@ -976,6 +996,7 @@ body {
   border-color: #2563eb;
   box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
   background: rgba(255, 255, 255, 0.08);
+  transform: translateY(-1px);
 }
 
 .login-form-input::placeholder {
@@ -1005,10 +1026,11 @@ body {
   font-size: 16px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   display: flex;
   align-items: center;
   justify-content: center;
+  animation: fadeInUp 0.5s ease-out 0.3s backwards;
 }
 
 .login-submit-button:hover:not(:disabled) {
@@ -1144,6 +1166,18 @@ body {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  animation: infoModalSlide 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes infoModalSlide {
+  from {
+    opacity: 0;
+    transform: translateY(-30px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 .info-modal-header {
@@ -1186,6 +1220,7 @@ body {
   flex: 1;
   scrollbar-width: thin;
   scrollbar-color: #374151 transparent;
+  scroll-behavior: smooth;
 }
 
 .info-modal-body::-webkit-scrollbar {
@@ -1291,7 +1326,7 @@ body {
 
   .admin-header {
     top: 10px;
-    right: 10px;
+    right: 6px;
     gap: 8px;
   }
 
@@ -1301,8 +1336,8 @@ body {
   }
 
   .info-button {
-    width: 36px;
-    height: 36px;
+    width: 30px;
+    height: 30px;
   }
 
   .info-modal-content {
@@ -1470,6 +1505,7 @@ body {
   overflow-y: auto;
   overflow-x: hidden;
   padding: 12px;
+  scroll-behavior: smooth;
   scrollbar-width: thin;
   scrollbar-color: #374151 transparent;
 }
@@ -1952,6 +1988,7 @@ body {
   overflow-x: hidden;
   display: flex;
   flex-direction: column;
+  scroll-behavior: smooth;
   scrollbar-width: thin;
   scrollbar-color: #374151 transparent;
 }
