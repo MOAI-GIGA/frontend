@@ -24,5 +24,3 @@ dist-ssr
 *.sw?
 
 # Carpetas de datos
-public/data/*
-*.geojson
