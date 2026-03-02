@@ -6,7 +6,35 @@ import {
   MdMenu,
   MdExpandMore,
   MdExpandLess,
+  MdTerrain,
+  MdFlood,
+  MdRestaurant,
+  MdLocalHospital,
+  MdElectricalServices,
+  MdWbSunny,
+  MdPower,
+  MdWifi,
+  MdMonetizationOn,
 } from 'react-icons/md';
+import {
+  IoAccessibility,
+} from 'react-icons/io5';
+import { 
+  FaEarthAfrica,
+  FaPeopleRoof,
+  FaRoad,
+  FaTemperatureHigh,
+
+} from "react-icons/fa6";
+import { 
+  FaWind
+} from "react-icons/fa";
+
+import { 
+  GiReceiveMoney,
+  GiHealthNormal ,
+} from "react-icons/gi";
+
 import PrioritySelector from './PrioritySelector';
 import KValueSelector from './KValueSelector';
 
@@ -27,6 +55,7 @@ interface LayerConfig {
   children?: LayerConfig[];
   isIndependent?: boolean;
   abbreviation?: string;
+  icon?: string;
 }
 
 interface SidebarProps {
@@ -110,6 +139,34 @@ const Sidebar: React.FC<SidebarProps> = ({
   const getLayerIcon = (layer: LayerConfig) => {
     const iconClass = `layer-icon ${layer.visible ? 'active' : 'inactive'}`;
 
+    // If custom icon is specified, use it
+    if (layer.icon) {
+      const iconMap: { [key: string]: React.JSX.Element } = {
+        FaEarthAfrica: <FaEarthAfrica className={iconClass} />,
+        MdWbSunny: <MdWbSunny className={iconClass} />,
+        MdTerrain: <MdTerrain className={iconClass} />,
+        MdFlood: <MdFlood className={iconClass} />,
+        FaWind: <FaWind className={iconClass} />,
+        FaPeopleRoof: <FaPeopleRoof className={iconClass} />,
+        FaRoad: <FaRoad className={iconClass} />,
+        FaTemperatureHigh : <FaTemperatureHigh className={iconClass} />,
+        GiReceiveMoney: <GiReceiveMoney className={iconClass} />,
+        GiHealthNormal : <GiHealthNormal className={iconClass} />,
+        MdRestaurant: <MdRestaurant className={iconClass} />,
+        MdLocalHospital: <MdLocalHospital className={iconClass} />,
+        MdElectricalServices: <MdElectricalServices className={iconClass} />,
+        IoAccessibility: <IoAccessibility className={iconClass} />,
+        MdPower: <MdPower className={iconClass} />,
+        MdWifi: <MdWifi className={iconClass} />,
+        MdSchool: <MdSchool className={iconClass} />,
+        MdCellTower: <MdCellTower className={iconClass} />,
+        MdLayers: <MdLayers className={iconClass} />,
+        MdMonetizationOn: <MdMonetizationOn className={iconClass} />,
+      };
+      return iconMap[layer.icon] || <MdLayers className={iconClass} />;
+    }
+
+    // Fallback to layer type
     if (layer.layer === 'school') {
       return <MdSchool className={iconClass} />;
     }

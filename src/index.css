@@ -392,10 +392,81 @@ body {
 .loader-modal-overlay {
   position: fixed;
   top: 50%;
-  left: 50%;
+  left: 60%;
   transform: translate(-50%, -50%);
   z-index: 9999;
   pointer-events: none;
+}
+
+.loader-logo-container {
+  position: relative;
+  width: 125px;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.loader-track {
+  position: absolute;
+  width: 100%;
+  height: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  top: 50%;
+  z-index: 0;
+}
+
+.loader-track-line {
+  position: absolute;
+  left: 25px;
+  right: 25px;
+  height: 1px;
+  background: rgba(96, 165, 250, 0.2);
+}
+
+.loader-logo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 50px;
+  height: 50px;
+  object-fit: contain;
+}
+
+.loader-logo-giga {
+  animation: slideGiga 2s cubic-bezier(0.95, 0, 0.45, 1) infinite;
+  z-index: 1;
+}
+
+.loader-logo-moai {
+  animation: slideMoai 2s cubic-bezier(0.95, 0, 0.45, 1) infinite;
+  z-index: 2;
+}
+
+@keyframes slideGiga {
+  0% {
+    transform: translate(calc(-50% - 60px), -50%);
+  }
+  50% {
+    transform: translate(calc(-50% + 60px), -50%);
+  }
+  100% {
+    transform: translate(calc(-50% - 60px), -50%);
+  }
+}
+
+@keyframes slideMoai {
+  0% {
+    transform: translate(calc(-50% + 60px), -50%);
+  }
+  50% {
+    transform: translate(calc(-50% - 60px), -50%);
+  }
+  100% {
+    transform: translate(calc(-50% + 60px), -50%);
+  }
 }
 
 .loader-modal-content {

@@ -13,6 +13,8 @@ interface MapConfig {
   style: string;
   center: [number, number];
   zoom: number;
+  minZoom: number;
+  maxZoom: number;
   attributionControl: false | maplibregl.AttributionControlOptions | undefined;
 }
 
@@ -21,7 +23,7 @@ const getColorExpression = (property: string) => {
   return [
     'interpolate',
     ['linear'],
-    ['get', property],
+    ['coalesce', ['get', property], 0],
     0,
     '#7CCF35',
     25,
@@ -102,6 +104,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
   {
     id: 'climate-index',
     name: 'Climate Index',
+    icon: 'FaEarthAfrica',
     description: 'Climate index for schools based on extreme factors',
     color: '#B80C09',
     dataPath: '/data/schools_climate_index.geojson',
@@ -116,6 +119,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
       {
         id: 'heat-index',
         name: 'Extreme Heat',
+        icon: 'FaTemperatureHigh',
         description: 'Extreme heat conditions',
         color: '#B80C09',
         dataPath: '/data/schools_climate_index.geojson',
@@ -132,6 +136,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
       {
         id: 'geo-index',
         name: 'Geological Risk',
+        icon: 'MdTerrain',
         description: 'Risk of geological hazards in school areas',
         color: '#1e40af',
         dataPath: '/data/schools_climate_index.geojson',
@@ -148,6 +153,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
       {
         id: 'shocks-index',
         name: 'Shocks Index',
+        icon: 'FaWind',
         description: 'Exposure to various cliamte shocks',
         color: '#9f1239',
         dataPath: '/data/schools_climate_index.geojson',
@@ -164,6 +170,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
       {
         id: 'hydro-index',
         name: 'Hydro Risk',
+        icon: 'MdFlood',
         description: 'Risk of flooding and water-related hazards',
         color: '#0f766e',
         dataPath: '/data/schools_climate_index.geojson',
@@ -182,6 +189,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
   {
     id: 'social-index',
     name: 'Social Index',
+    icon: 'FaPeopleRoof',
     description: 'Social index for schools based on social factors',
     color: '#6B2B06',
     dataPath: '/data/schools_social_index.geojson',
@@ -196,6 +204,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
       {
         id: 'poverty-index',
         name: 'Poverty Index',
+        icon: 'MdMonetizationOn',
         description: 'Poverty index for schools based on economic factors',
         color: '#6B2B06',
         dataPath: '/data/schools_social_index.geojson',
@@ -212,6 +221,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
       {
         id: 'nutritional-index',
         name: 'Nutritional Index',
+        icon: 'MdRestaurant',
         description: 'Nutritional status of citizens around schools',
         color: '#92400e',
         dataPath: '/data/schools_social_index.geojson',
@@ -230,6 +240,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
   {
     id: 'accessibility-index',
     name: 'Accessibility Index',
+    icon: 'IoAccessibility',
     description: 'Accessibility index for schools based on connectivity factors',
     color: '#921C08',
     dataPath: '/data/schools_access_index.geojson',
@@ -244,6 +255,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
       {
         id: 'health-index',
         name: 'Health Index',
+        icon: 'GiHealthNormal',
         description: 'Health index for schools based on health proximity and access to healthcare',
         color: '#059669',
         dataPath: '/data/schools_access_index.geojson',
@@ -260,6 +272,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
       {
         id: 'power-index',
         name: 'Power Index',
+        icon: 'MdPower',
         description: 'Power index for schools based on access to electricity',
         color: '#7c2d12',
         dataPath: '/data/schools_access_index.geojson',
@@ -276,6 +289,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
       {
         id: 'road-index',
         name: 'Road Accessibility Index',
+        icon: 'FaRoad',
         description:
           'Road accessibility index for schools based on proximity to roads and transportation infrastructure',
         color: '#047857',
@@ -512,6 +526,8 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
     style: mapStyles[currentMapStyle],
     center: [35, -18], // Centered on Mozambique
     zoom: 6,
+    minZoom: 2,
+    maxZoom: 12,
     attributionControl: false,
   };
 
@@ -1007,6 +1023,8 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
         style: mapConfig.style,
         center: mapConfig.center,
         zoom: mapConfig.zoom,
+        minZoom: mapConfig.minZoom,
+        maxZoom: mapConfig.maxZoom,
         attributionControl: mapConfig.attributionControl,
       });
 
@@ -1184,16 +1202,16 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
                   ['zoom'],
                   // At zoom 8, 4000m ≈ 13px, 2000m ≈ 6.5px, 1000m ≈ 3.3px
                   8,
-                  ['/', ['get', 'R_m'], 305],
+                  ['/', ['coalesce', ['get', 'R_m'], 2000], 305],
                   // At zoom 10, 4000m ≈ 52px, 2000m ≈ 26px, 1000m ≈ 13px
                   10,
-                  ['/', ['get', 'R_m'], 76],
+                  ['/', ['coalesce', ['get', 'R_m'], 2000], 76],
                   // At zoom 12, 4000m ≈ 210px, 2000m ≈ 105px, 1000m ≈ 52px
                   12,
-                  ['/', ['get', 'R_m'], 19],
+                  ['/', ['coalesce', ['get', 'R_m'], 2000], 19],
                   // At zoom 14, 4000m ≈ 840px, 2000m ≈ 420px, 1000m ≈ 210px
                   14,
-                  ['/', ['get', 'R_m'], 4.75],
+                  ['/', ['coalesce', ['get', 'R_m'], 2000], 4.75],
                 ],
                 'circle-color': '#cacaca',
                 'circle-opacity': 0.15,

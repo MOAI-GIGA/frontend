@@ -1,4 +1,8 @@
 import React, { useMemo, useState, useEffect } from 'react';
+import { MdSchool } from 'react-icons/md';
+import { TbPlugConnected } from 'react-icons/tb';
+import { FaFilter } from "react-icons/fa6";
+
 
 interface FilterState {
   [key: string]: boolean;
@@ -219,7 +223,11 @@ const ConnectivityFilter: React.FC<FiltersComponentProps> = ({
     <div className="connectivity-filter-container">
       {/* Navbar estilo Sidebar */}
       <div className="filters-navbar">
-        <h2 className="filters-navbar-title">Filters</h2>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <FaFilter size={12} color="white" />
+          <h2 className="filters-navbar-title">Filters</h2>
+        </div>
+        
       </div>
 
       <div className="connectivity-filter-content">
@@ -235,8 +243,8 @@ const ConnectivityFilter: React.FC<FiltersComponentProps> = ({
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            {/* Icon
-            <img src="/icons/house.svg" alt="Schools" style={{ width: '16px', height: '16px', filter: 'brightness(0) invert(1)' }} /> */}
+            {
+            <img src="/icons/house.svg" alt="Schools" style={{ width: '16px', height: '16px', filter: 'brightness(0) invert(1)' }} />}
             <span className="connectivity-filter-title">Schools Connectivity</span>
           </div>
           <svg
@@ -316,8 +324,8 @@ const ConnectivityFilter: React.FC<FiltersComponentProps> = ({
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            {/* Icon
-            <TbPlugConnected size={16} color="white" />*/}
+            {
+            <TbPlugConnected size={16} color="white" />}
 
             <span className="connectivity-filter-title">Electricity Availability</span>
           </div>
@@ -412,8 +420,8 @@ const ConnectivityFilter: React.FC<FiltersComponentProps> = ({
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            {/*Icon 
-            <MdSchool size={16} color="white" />*/}
+            { 
+            <MdSchool size={16} color="white" />}
             <span className="connectivity-filter-title">Education Level</span>
           </div>
           <svg
