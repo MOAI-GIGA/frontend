@@ -7,3 +7,4 @@ export { default as ConnectivityFilter } from './ConnectivityFilter';
 export { default as PrioritySelector } from './PrioritySelector';
 export { default as KValueSelector } from './KValueSelector';
 export { default as LoaderModal } from './LoaderModal';
+export { default as InfoModal } from './InfoModal';

@@ -1069,10 +1069,17 @@ body {
 }
 
 /* Logout Button */
-.logout-button {
+.admin-header {
   position: fixed;
   top: 20px;
   right: 20px;
+  z-index: 1000;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.logout-button {
   background: rgba(26, 29, 41, 0.95);
   border: 1px solid #374151;
   border-radius: 8px;
@@ -1080,7 +1087,6 @@ body {
   color: white;
   font-size: 14px;
   cursor: pointer;
-  z-index: 1000;
   transition: all 0.2s;
   backdrop-filter: blur(10px);
 }
@@ -1090,16 +1096,242 @@ body {
   border-color: #ef4444;
 }
 
+.info-button {
+  background: rgba(26, 29, 41, 0.95);
+  border: 1px solid #374151;
+  border-radius: 50%;
+  width: 35px;
+  height: 35px;
+  color: white;
+  cursor: pointer;
+  transition: all 0.2s;
+  backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.info-button:hover {
+  background: rgba(37, 99, 235, 0.9);
+  border-color: #2563eb;
+  transform: scale(1.05);
+}
+
+/* Info Modal */
+.info-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.85);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10000;
+  padding: 20px;
+}
+
+.info-modal-content {
+  background: linear-gradient(135deg, #1a1d29 0%, #0f1419 100%);
+  border: 1px solid #2d3748;
+  border-radius: 16px;
+  max-width: 700px;
+  max-height: 85vh;
+  width: 100%;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.info-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 24px 28px;
+  border-bottom: 1px solid #2d3748;
+  background: rgba(15, 20, 25, 0.5);
+}
+
+.info-modal-title {
+  color: white;
+  font-size: 24px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.info-modal-close {
+  background: none;
+  border: none;
+  color: #9ca3af;
+  cursor: pointer;
+  transition: all 0.2s;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+}
+
+.info-modal-close:hover {
+  color: white;
+  background: rgba(239, 68, 68, 0.2);
+}
+
+.info-modal-body {
+  padding: 24px 28px;
+  overflow-y: auto;
+  flex: 1;
+  scrollbar-width: thin;
+  scrollbar-color: #374151 transparent;
+}
+
+.info-modal-body::-webkit-scrollbar {
+  width: 6px;
+}
+
+.info-modal-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.info-modal-body::-webkit-scrollbar-thumb {
+  background: #374151;
+  border-radius: 3px;
+}
+
+.info-modal-body::-webkit-scrollbar-thumb:hover {
+  background: #4b5563;
+}
+
+.info-section {
+  margin-bottom: 24px;
+}
+
+.info-section:last-child {
+  margin-bottom: 0;
+}
+
+.info-section-title {
+  color: white;
+  font-size: 18px;
+  font-weight: 600;
+  margin: 0 0 12px 0;
+}
+
+.info-icon-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #60a5fa;
+  margin-bottom: 12px;
+}
+
+.info-icon-header .info-section-title {
+  margin: 0;
+}
+
+.info-text {
+  color: #d1d5db;
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 0 0 12px 0;
+}
+
+.info-text:last-child {
+  margin-bottom: 0;
+}
+
+.info-text-small {
+  color: #9ca3af;
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 0 0 4px 0;
+  text-align: center;
+}
+
+.info-hint {
+  color: #9ca3af;
+  font-style: italic;
+  font-size: 13px;
+}
+
+.info-list {
+  color: #d1d5db;
+  font-size: 14px;
+  line-height: 1.7;
+  margin: 12px 0;
+  padding-left: 24px;
+}
+
+.info-list li {
+  margin-bottom: 8px;
+}
+
+.info-list li:last-child {
+  margin-bottom: 0;
+}
+
+.info-list strong {
+  color: #60a5fa;
+  font-weight: 600;
+}
+
+.info-footer {
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid #2d3748;
+}
+
 @media (max-width: 768px) {
   .login-modal-container {
     margin: 20px;
   }
 
-  .logout-button {
+  .admin-header {
     top: 10px;
     right: 10px;
+    gap: 8px;
+  }
+
+  .logout-button {
     font-size: 12px;
     padding: 6px 12px;
+  }
+
+  .info-button {
+    width: 36px;
+    height: 36px;
+  }
+
+  .info-modal-content {
+    max-width: 95%;
+    max-height: 90vh;
+  }
+
+  .info-modal-header {
+    padding: 18px 20px;
+  }
+
+  .info-modal-title {
+    font-size: 20px;
+  }
+
+  .info-modal-body {
+    padding: 18px 20px;
+  }
+
+  .info-section-title {
+    font-size: 16px;
+  }
+
+  .info-text {
+    font-size: 13px;
+  }
+
+  .info-list {
+    font-size: 13px;
   }
 }
 
