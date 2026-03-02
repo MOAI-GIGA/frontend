@@ -5,10 +5,7 @@ interface LoaderModalProps {
   message?: string;
 }
 
-const LoaderModal: React.FC<LoaderModalProps> = ({ 
-  isVisible, 
-  message = 'Loading...' 
-}) => {
+const LoaderModal: React.FC<LoaderModalProps> = ({ isVisible, message = 'Loading...' }) => {
   if (!isVisible) return null;
 
   return (

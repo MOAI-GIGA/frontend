@@ -17,7 +17,6 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onLogin, onClose }) => 
     setIsLoading(true);
     setError('');
 
-    // Validación simple
     if (!username.trim() || !password.trim()) {
       setError('Please fill in all fields');
       setIsLoading(false);
@@ -25,10 +24,9 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onLogin, onClose }) => 
     }
 
     try {
-      // Simulación de login - puedes cambiar por tu lógica de autenticación
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      // Credenciales por defecto (cambiar por tu sistema real)
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+
+      // Hardcoded demo credentials — replace with real auth in production
       if (username === 'admin' && password === 'giga2026') {
         onLogin(username, password);
         setUsername('');
@@ -36,7 +34,7 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onLogin, onClose }) => 
       } else {
         setError('Incorrect credentials');
       }
-    } catch (err) {
+    } catch (_err) {
       setError('Connection error. Please try again.');
     } finally {
       setIsLoading(false);
@@ -55,11 +53,15 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onLogin, onClose }) => 
   return (
     <div className="login-modal-overlay">
       <div className="login-modal-backdrop" onClick={handleClose} />
-      
+
       <div className="login-modal-container">
         <div className="login-modal-header">
           <div className="login-modal-logos">
-            <img src="/img/giga_logo.png" alt="GIGA" className="login-modal-logo login-modal-logo-white" />
+            <img
+              src="/img/giga_logo.png"
+              alt="GIGA"
+              className="login-modal-logo login-modal-logo-white"
+            />
             <span className="login-modal-logo-separator">|</span>
             <img src="/img/moai_logo.jpg" alt="MOAI" className="login-modal-logo" />
           </div>
@@ -97,17 +99,9 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onLogin, onClose }) => 
             />
           </div>
 
-          {error && (
-            <div className="login-error-message">
-              {error}
-            </div>
-          )}
+          {error && <div className="login-error-message">{error}</div>}
 
-          <button
-            type="submit"
-            className="login-submit-button"
-            disabled={isLoading}
-          >
+          <button type="submit" className="login-submit-button" disabled={isLoading}>
             {isLoading ? (
               <span className="login-loading-content">
                 <span className="login-spinner"></span>
@@ -118,7 +112,6 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onLogin, onClose }) => 
             )}
           </button>
         </form>
-
       </div>
     </div>
   );
