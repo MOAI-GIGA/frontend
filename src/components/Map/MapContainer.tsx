@@ -448,7 +448,7 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
       social: number,
       access: number,
       type: 'schools' | 'towers',
-      kValue: 50 | 200 = 50,
+      kValue: 50 | 200 | 400 = 50,
       childPriorities?: {
         heat?: number;
         geo?: number;
@@ -943,7 +943,7 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
 
   // Handle tower K-value change
   const handleTowerKValueChange = useCallback(
-    (kValue: 50 | 200) => {
+    (kValue: 50 | 200 | 400) => {
       setTowerKValue(kValue);
       setIsLoadingPriority(true);
 
@@ -1208,16 +1208,16 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
                   'interpolate',
                   ['exponential', 2],
                   ['zoom'],
-                  // At zoom 8, 4000m ≈ 13px, 1500m ≈ 5px, 500m ≈ 1.6px, 200m ≈ 0.7px
+                  // At zoom 8, 4000m ≈ 13px, 2000m ≈ 6.5px, 1000m ≈ 3.3px
                   8,
                   ['/', ['coalesce', ['get', 'R_m'], 2000], 305],
-                  // At zoom 10, 4000m ≈ 53px, 1500m ≈ 20px, 500m ≈ 6.6px, 200m ≈ 2.6px
+                  // At zoom 10, 4000m ≈ 52px, 2000m ≈ 26px, 1000m ≈ 13px
                   10,
                   ['/', ['coalesce', ['get', 'R_m'], 2000], 76],
-                  // At zoom 12, 4000m ≈ 211px, 1500m ≈ 79px, 500m ≈ 26px, 200m ≈ 11px
+                  // At zoom 12, 4000m ≈ 210px, 2000m ≈ 105px, 1000m ≈ 52px
                   12,
                   ['/', ['coalesce', ['get', 'R_m'], 2000], 19],
-                  // At zoom 14, 4000m ≈ 842px, 1500m ≈ 316px, 500m ≈ 105px, 200m ≈ 42px
+                  // At zoom 14, 4000m ≈ 840px, 2000m ≈ 420px, 1000m ≈ 210px
                   14,
                   ['/', ['coalesce', ['get', 'R_m'], 2000], 4.75],
                 ],
