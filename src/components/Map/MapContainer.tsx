@@ -56,27 +56,44 @@ const AVAILABLE_TOWER_PRIORITY_FILES = [
   'K50_cli3_soc3_acc5',
   'K50_cli3_soc5_acc3',
   'K50_cli5_soc3_acc3',
+
   'K200_cli3_soc3_acc3',
   'K200_cli3_soc3_acc5',
   'K200_cli3_soc5_acc3',
   'K200_cli5_soc3_acc3',
+
   'K400_cli3_soc3_acc3',
   'K400_cli3_soc3_acc5',
   'K400_cli3_soc5_acc3',
   'K400_cli5_soc3_acc3',
   // Extended combinations (climate weight = 5)
+  // Base combination (all child priorities = 3)
+  'K50_cli5_soc3_acc3_hea3_geo3_sho3_hyd3',
+  'K200_cli5_soc3_acc3_hea3_geo3_sho3_hyd3',
+  'K400_cli5_soc3_acc3_hea3_geo3_sho3_hyd3',
+  // Variants with one child priority = 5
   'K50_cli5_soc3_acc3_hea3_geo3_sho3_hyd5',
   'K50_cli5_soc3_acc3_hea3_geo3_sho5_hyd3',
   'K50_cli5_soc3_acc3_hea3_geo5_sho3_hyd3',
   'K50_cli5_soc3_acc3_hea5_geo3_sho3_hyd3',
+
   'K200_cli5_soc3_acc3_hea3_geo3_sho3_hyd5',
   'K200_cli5_soc3_acc3_hea3_geo3_sho5_hyd3',
   'K200_cli5_soc3_acc3_hea3_geo5_sho3_hyd3',
   'K200_cli5_soc3_acc3_hea5_geo3_sho3_hyd3',
+  
   'K400_cli5_soc3_acc3_hea3_geo3_sho3_hyd5',
   'K400_cli5_soc3_acc3_hea3_geo3_sho5_hyd3',
   'K400_cli5_soc3_acc3_hea3_geo5_sho3_hyd3',
   'K400_cli5_soc3_acc3_hea5_geo3_sho3_hyd3',
+  // Extended combinations (social weight = 5)
+  'K50_cli3_soc5_acc3_pov3_nut3',
+  'K200_cli3_soc5_acc3_pov3_nut3',
+  'K400_cli3_soc5_acc3_pov3_nut3',
+  // Extended combinations (access weight = 5)
+  'K50_cli3_soc3_acc5_hea3_pow3_roa3',
+  'K200_cli3_soc3_acc5_hea3_pow3_roa3',
+  'K400_cli3_soc3_acc5_hea3_pow3_roa3',
 ];
 
 // Layer definitions
@@ -497,11 +514,17 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
           combination += `_hea${childPriorities.health || 3}_pow${childPriorities.power || 3}_roa${childPriorities.road || 3}`;
         }
 
+        console.log(`🔍 [TOWER] Attempting combination: ${combination}`);
+        console.log(`🔍 [TOWER] K-value: ${kValue}, Climate: ${climate}, Social: ${social}, Access: ${access}`);
+        console.log(`🔍 [TOWER] Available: ${AVAILABLE_TOWER_PRIORITY_FILES.includes(combination)}`);
+
         if (AVAILABLE_TOWER_PRIORITY_FILES.includes(combination)) {
-          return `/data/priority_tower/optimal_towers_${combination}_EPSG4326.geojson`;
+          const path = `/data/priority_tower/optimal_towers_${combination}_EPSG4326.geojson`;
+          console.log(`✅ [TOWER] Loading: ${path}`);
+          return path;
         } else {
           // Default to K50 base combination
-          console.warn(`Tower priority combination ${combination} not available, using default`);
+          console.warn(`❌ [TOWER] Combination ${combination} not available, using default`);
           return '/data/priority_tower/optimal_towers_K50_cli3_soc3_acc3_EPSG4326.geojson';
         }
       }
@@ -538,6 +561,21 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
     maxZoom: 14,
     attributionControl: false,
   };
+
+  // Debug logging for tower data loading
+  useEffect(() => {
+    console.log(`📊 [DATA LOAD] towersPriorityPath changed: ${towersPriorityPath}`);
+  }, [towersPriorityPath]);
+
+  useEffect(() => {
+    if (towersOptimalData) {
+      console.log(`📊 [DATA LOAD] towersOptimalData loaded with ${towersOptimalData.features?.length || 0} features`);
+      const firstFeature = towersOptimalData.features?.[0];
+      if (firstFeature) {
+        console.log(`📊 [DATA LOAD] First tower K value: ${(firstFeature.properties as any)?.K}`);
+      }
+    }
+  }, [towersOptimalData]);
 
   /** Haversine distance between two geographic points (meters). */
   const calculateDistance = (lat1: number, lon1: number, lat2: number, lon2: number): number => {
@@ -970,8 +1008,10 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
         );
 
         setTowersPriorityPath(newTowersPath);
-        console.log(`Tower K value changed to ${kValue}km`);
-        console.log(`New towers path: ${newTowersPath}`);
+        console.log(`🔄 [K-VALUE CHANGE] Tower K value changed to ${kValue}km`);
+        console.log(`🔄 [K-VALUE CHANGE] New towers path: ${newTowersPath}`);
+        console.log(`🔄 [K-VALUE CHANGE] Priority levels:`, priorityLevels);
+        console.log(`🔄 [K-VALUE CHANGE] Child priorities:`, childPrioritiesForPath);
 
         setTimeout(() => setIsLoadingPriority(false), 500);
       }, 100);
