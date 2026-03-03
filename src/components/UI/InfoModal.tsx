@@ -86,7 +86,7 @@ const InfoModal: React.FC<InfoModalProps> = ({ isOpen, onClose }) => {
             <ul className="info-list">
               <li>
                 <strong>Slider (bottom center):</strong> Adjust the global priority threshold to
-                filter visible data points.
+                filter visible schools.
               </li>
               <li>
                 <strong>Connectivity Filter (bottom right):</strong> Filter schools by connectivity
@@ -111,7 +111,7 @@ const InfoModal: React.FC<InfoModalProps> = ({ isOpen, onClose }) => {
                 focus areas.
               </li>
               <li>
-                Use the <strong>slider</strong> to filter data by threshold values (0-100).
+                Use the <strong>slider</strong> to filter schools by threshold values (0-100).
               </li>
               <li>
                 Apply <strong>connectivity filters</strong> to focus on specific school types.

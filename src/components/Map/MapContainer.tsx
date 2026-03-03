@@ -101,7 +101,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
   {
     id: 'priority-school-index',
     name: 'Priority School Index',
-    description: 'Priority index for schools based on aggregate factors',
+    description: 'Integrated priority index for schools',
     color: '#72311D',
     dataPath: '/data/priority_school/schools_priority_index_cli3_soc3_acc3.geojson',
     property: 'PRIORITY_IDX',
@@ -115,7 +115,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
   {
     id: 'optimal-tower-network',
     name: 'Optimal Tower Network Expansion',
-    description: 'Priority index for towers based on aggregate factors',
+    description: 'Recommended locations for new connectivity towers',
     color: '#ffffff89',
     dataPath: '/data/towers_optimal.geojson',
     property: 'PriorityIDX_tower_100',
@@ -130,7 +130,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
     id: 'climate-index',
     name: 'Climate Index',
     icon: 'FaEarthAfrica',
-    description: 'Climate index for schools based on extreme factors',
+    description: 'Composite climate-hazard index for schools',
     color: '#B80C09',
     dataPath: '/data/schools_climate_index.geojson',
     property: 'CLIM_IDX',
@@ -145,7 +145,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
         id: 'heat-index',
         name: 'Extreme Heat',
         icon: 'FaTemperatureHigh',
-        description: 'Extreme heat conditions',
+        description: 'Extreme heat-stress conditions',
         color: '#B80C09',
         dataPath: '/data/schools_climate_index.geojson',
         property: 'HEAT_IDX',
@@ -162,7 +162,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
         id: 'geo-index',
         name: 'Geological Risk',
         icon: 'MdTerrain',
-        description: 'Risk of geological hazards in school areas',
+        description: 'Landslide and seismic hazards in school areas',
         color: '#1e40af',
         dataPath: '/data/schools_climate_index.geojson',
         property: 'GEO_IDX',
@@ -179,7 +179,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
         id: 'shocks-index',
         name: 'Shocks Index',
         icon: 'FaWind',
-        description: 'Exposure to various cliamte shocks',
+        description: 'Cyclone & Wildfire exposure',
         color: '#9f1239',
         dataPath: '/data/schools_climate_index.geojson',
         property: 'SHOCK_IDX',
@@ -194,9 +194,9 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
       },
       {
         id: 'hydro-index',
-        name: 'Hydro Risk',
+        name: 'Hydro-climatic Risk',
         icon: 'MdFlood',
-        description: 'Risk of flooding and water-related hazards',
+        description: 'Flood, rainfall and drought hazards',
         color: '#0f766e',
         dataPath: '/data/schools_climate_index.geojson',
         property: 'HYDRO_IDX',
@@ -215,7 +215,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
     id: 'social-index',
     name: 'Social Index',
     icon: 'FaPeopleRoof',
-    description: 'Social index for schools based on social factors',
+    description: 'Composite social-vulnerability index for schools',
     color: '#6B2B06',
     dataPath: '/data/schools_social_index.geojson',
     property: 'SOCIAL_IDX',
@@ -230,7 +230,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
         id: 'poverty-index',
         name: 'Poverty Index',
         icon: 'MdMonetizationOn',
-        description: 'Poverty index for schools based on economic factors',
+        description: 'Socio-economic vulnerability',
         color: '#6B2B06',
         dataPath: '/data/schools_social_index.geojson',
         property: 'POVERTY_IDX',
@@ -247,7 +247,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
         id: 'nutritional-index',
         name: 'Nutritional Index',
         icon: 'MdRestaurant',
-        description: 'Nutritional status of citizens around schools',
+        description: 'Child malnutrition prevalence',
         color: '#92400e',
         dataPath: '/data/schools_social_index.geojson',
         property: 'NUTRI_IDX',
@@ -266,7 +266,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
     id: 'accessibility-index',
     name: 'Accessibility Index',
     icon: 'IoAccessibility',
-    description: 'Accessibility index for schools based on connectivity factors',
+    description: 'Composite infrastructure accessibility index for schools',
     color: '#921C08',
     dataPath: '/data/schools_access_index.geojson',
     property: 'ACCESS_IDX',
@@ -281,7 +281,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
         id: 'health-index',
         name: 'Health Index',
         icon: 'GiHealthNormal',
-        description: 'Health index for schools based on health proximity and access to healthcare',
+        description: 'Proximity to healthcare facilities',
         color: '#059669',
         dataPath: '/data/schools_access_index.geojson',
         property: 'HEALTH_IDX',
@@ -298,7 +298,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
         id: 'power-index',
         name: 'Power Index',
         icon: 'MdPower',
-        description: 'Power index for schools based on access to electricity',
+        description: 'Proximity to high-voltage power grid',
         color: '#7c2d12',
         dataPath: '/data/schools_access_index.geojson',
         property: 'POWER_IDX',
@@ -316,7 +316,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
         name: 'Road Accessibility Index',
         icon: 'FaRoad',
         description:
-          'Road accessibility index for schools based on proximity to roads and transportation infrastructure',
+          'Road network connectivity',
         color: '#047857',
         dataPath: '/data/schools_access_index.geojson',
         property: 'ROAD_IDX',
@@ -334,7 +334,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
   {
     id: 'existing-towers',
     name: 'Existing Towers',
-    description: 'Existing towers index for schools based on current connectivity',
+    description: 'Existing telecommunication infrastructure',
     color: '#524632',
     dataPath: '/data/towers_existing.geojson',
     property: 'ExistingTower_school_100',
@@ -514,13 +514,8 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
           combination += `_hea${childPriorities.health || 3}_pow${childPriorities.power || 3}_roa${childPriorities.road || 3}`;
         }
 
-        console.log(`🔍 [TOWER] Attempting combination: ${combination}`);
-        console.log(`🔍 [TOWER] K-value: ${kValue}, Climate: ${climate}, Social: ${social}, Access: ${access}`);
-        console.log(`🔍 [TOWER] Available: ${AVAILABLE_TOWER_PRIORITY_FILES.includes(combination)}`);
-
         if (AVAILABLE_TOWER_PRIORITY_FILES.includes(combination)) {
           const path = `/data/priority_tower/optimal_towers_${combination}_EPSG4326.geojson`;
-          console.log(`✅ [TOWER] Loading: ${path}`);
           return path;
         } else {
           // Default to K50 base combination
@@ -564,15 +559,12 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
 
   // Debug logging for tower data loading
   useEffect(() => {
-    console.log(`📊 [DATA LOAD] towersPriorityPath changed: ${towersPriorityPath}`);
   }, [towersPriorityPath]);
 
   useEffect(() => {
     if (towersOptimalData) {
-      console.log(`📊 [DATA LOAD] towersOptimalData loaded with ${towersOptimalData.features?.length || 0} features`);
       const firstFeature = towersOptimalData.features?.[0];
       if (firstFeature) {
-        console.log(`📊 [DATA LOAD] First tower K value: ${(firstFeature.properties as any)?.K}`);
       }
     }
   }, [towersOptimalData]);
@@ -1008,11 +1000,7 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
         );
 
         setTowersPriorityPath(newTowersPath);
-        console.log(`🔄 [K-VALUE CHANGE] Tower K value changed to ${kValue}km`);
-        console.log(`🔄 [K-VALUE CHANGE] New towers path: ${newTowersPath}`);
-        console.log(`🔄 [K-VALUE CHANGE] Priority levels:`, priorityLevels);
-        console.log(`🔄 [K-VALUE CHANGE] Child priorities:`, childPrioritiesForPath);
-
+        
         setTimeout(() => setIsLoadingPriority(false), 500);
       }, 100);
     },
@@ -1358,11 +1346,7 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
             const coveredSourceId = `${layerId}-covered-source`;
             const coveredLayerId = `${layerId}-covered`;
 
-            console.log(`🏠 Creating covered schools layer:`, {
-              sourceId: coveredSourceId,
-              layerId: coveredLayerId,
-              hasHouseIcon: map.current!.hasImage('house-icon'),
-            });
+            
 
             if (!map.current!.getSource(coveredSourceId)) {
               const colorExpression = getColorExpression(layer.property);
@@ -1410,7 +1394,6 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
                 layerId,
               ); // Insert just above the school layer
 
-              console.log(`✅ Covered schools layer created with dynamic coloring`);
             }
           }
         }
@@ -1483,12 +1466,7 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
           const towersLayer = activeLayers.find((l) => l.id === 'optimal-tower-network');
           const showCovered = layer.visible && towersLayer?.visible;
 
-          console.log(`🏠 Covered schools visibility check:`, {
-            layerId: coveredLayerId,
-            schoolsVisible: layer.visible,
-            towersVisible: towersLayer?.visible,
-            showCovered,
-          });
+          
 
           map.current!.setLayoutProperty(
             coveredLayerId,
@@ -1497,7 +1475,7 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
           );
           console.log(`Covered schools layer ${showCovered ? '✅ VISIBLE' : '❌ HIDDEN'}`);
         } else {
-          console.log(`⚠️ Covered layer ${coveredLayerId} not found`);
+          console.log(`Covered layer ${coveredLayerId} not found`);
         }
       }
     });
@@ -1671,7 +1649,7 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
                   notCoveredCondition,
                 ];
               }
-              console.log(`🔵 Applied filter hiding ${coveredIds.length} covered schools`);
+              console.log(`Applied filter hiding ${coveredIds.length} covered schools`);
             } else {
               if (educationFilter) {
                 finalFilter = [
