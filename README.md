@@ -78,7 +78,7 @@ src/
 │       ├── LoginModal.tsx           # Authentication modal
 │       ├── LoaderModal.tsx          # Loading overlay
 │       ├── PrioritySelector.tsx     # Priority level selector (1–5)
-│       └── KValueSelector.tsx       # Tower K-value selector (50/200)
+│       └── KValueSelector.tsx       # Tower K-value selector (50/200/400)
 ├── hooks/
 │   └── useGeoJSON.ts               # Async GeoJSON loader with validation
 ├── types/
