@@ -332,8 +332,8 @@ const Sidebar: React.FC<SidebarProps> = ({
                         </div>
                       </div>
 
-                      {/* Priority Selector - Solo visible cuando está BLOQUEADA por priority layer */}
-                      {locked && (
+                      {/* Priority Selector - Solo visible cuando está BLOQUEADA por priority layer Y hay priority activa */}
+                      {locked && anyPriorityActive && (
                         <PrioritySelector
                           selectedLevel={layer.priorityLevel || 3}
                           onLevelChange={(level) => onPriorityLevelChange(layer.id, level)}
@@ -347,17 +347,19 @@ const Sidebar: React.FC<SidebarProps> = ({
                             const childLocked = isLayerLocked(childLayer);
                             const childDisabled = isSecondaryLayerDisabled(childLayer) || disabled;
 
-                            // Show sub-index priority selector only when parent weight = 5
+                            // Show sub-index priority selector only when parent weight = 5 AND a priority layer is active
                             let showChildPrioritySelector = false;
-                            if (layer.id === 'climate-index' && priorityLevels.climate === 5) {
-                              showChildPrioritySelector = true;
-                            } else if (layer.id === 'social-index' && priorityLevels.social === 5) {
-                              showChildPrioritySelector = true;
-                            } else if (
-                              layer.id === 'accessibility-index' &&
-                              priorityLevels.access === 5
-                            ) {
-                              showChildPrioritySelector = true;
+                            if (anyPriorityActive) {
+                              if (layer.id === 'climate-index' && priorityLevels.climate === 5) {
+                                showChildPrioritySelector = true;
+                              } else if (layer.id === 'social-index' && priorityLevels.social === 5) {
+                                showChildPrioritySelector = true;
+                              } else if (
+                                layer.id === 'accessibility-index' &&
+                                priorityLevels.access === 5
+                              ) {
+                                showChildPrioritySelector = true;
+                              }
                             }
 
                             return (
