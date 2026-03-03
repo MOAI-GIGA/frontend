@@ -50,7 +50,7 @@ const AVAILABLE_PRIORITY_FILES = [
   'cli5_soc3_acc3_hea3_geo3_sho3_hyd3', // climate=5
 ];
 
-// Available tower file combinations (K50 and K200 variants)
+// Available tower file combinations (K50, K200, and K400 variants)
 const AVAILABLE_TOWER_PRIORITY_FILES = [
   'K50_cli3_soc3_acc3',
   'K50_cli3_soc3_acc5',
@@ -60,6 +60,10 @@ const AVAILABLE_TOWER_PRIORITY_FILES = [
   'K200_cli3_soc3_acc5',
   'K200_cli3_soc5_acc3',
   'K200_cli5_soc3_acc3',
+  'K400_cli3_soc3_acc3',
+  'K400_cli3_soc3_acc5',
+  'K400_cli3_soc5_acc3',
+  'K400_cli5_soc3_acc3',
   // Extended combinations (climate weight = 5)
   'K50_cli5_soc3_acc3_hea3_geo3_sho3_hyd5',
   'K50_cli5_soc3_acc3_hea3_geo3_sho5_hyd3',
@@ -69,6 +73,10 @@ const AVAILABLE_TOWER_PRIORITY_FILES = [
   'K200_cli5_soc3_acc3_hea3_geo3_sho5_hyd3',
   'K200_cli5_soc3_acc3_hea3_geo5_sho3_hyd3',
   'K200_cli5_soc3_acc3_hea5_geo3_sho3_hyd3',
+  'K400_cli5_soc3_acc3_hea3_geo3_sho3_hyd5',
+  'K400_cli5_soc3_acc3_hea3_geo3_sho5_hyd3',
+  'K400_cli5_soc3_acc3_hea3_geo5_sho3_hyd3',
+  'K400_cli5_soc3_acc3_hea5_geo3_sho3_hyd3',
 ];
 
 // Layer definitions
@@ -373,7 +381,7 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
     road: 3,
   });
 
-  const [towerKValue, setTowerKValue] = useState<50 | 200>(50);
+  const [towerKValue, setTowerKValue] = useState<50 | 200 | 400>(50);
 
   const [isLoadingPriority, setIsLoadingPriority] = useState(false);
 
@@ -527,7 +535,7 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
     center: [35, -18], // Centered on Mozambique
     zoom: 6,
     minZoom: 2,
-    maxZoom: 12,
+    maxZoom: 14,
     attributionControl: false,
   };
 
@@ -1200,16 +1208,16 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
                   'interpolate',
                   ['exponential', 2],
                   ['zoom'],
-                  // At zoom 8, 4000m ≈ 13px, 2000m ≈ 6.5px, 1000m ≈ 3.3px
+                  // At zoom 8, 4000m ≈ 13px, 1500m ≈ 5px, 500m ≈ 1.6px, 200m ≈ 0.7px
                   8,
                   ['/', ['coalesce', ['get', 'R_m'], 2000], 305],
-                  // At zoom 10, 4000m ≈ 52px, 2000m ≈ 26px, 1000m ≈ 13px
+                  // At zoom 10, 4000m ≈ 53px, 1500m ≈ 20px, 500m ≈ 6.6px, 200m ≈ 2.6px
                   10,
                   ['/', ['coalesce', ['get', 'R_m'], 2000], 76],
-                  // At zoom 12, 4000m ≈ 210px, 2000m ≈ 105px, 1000m ≈ 52px
+                  // At zoom 12, 4000m ≈ 211px, 1500m ≈ 79px, 500m ≈ 26px, 200m ≈ 11px
                   12,
                   ['/', ['coalesce', ['get', 'R_m'], 2000], 19],
-                  // At zoom 14, 4000m ≈ 840px, 2000m ≈ 420px, 1000m ≈ 210px
+                  // At zoom 14, 4000m ≈ 842px, 1500m ≈ 316px, 500m ≈ 105px, 200m ≈ 42px
                   14,
                   ['/', ['coalesce', ['get', 'R_m'], 2000], 4.75],
                 ],

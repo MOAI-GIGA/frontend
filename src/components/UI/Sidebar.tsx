@@ -66,8 +66,8 @@ interface SidebarProps {
   onToggleHeatLayer: () => void;
   onPriorityLevelChange: (layerId: string, level: 1 | 2 | 3 | 4 | 5) => void;
   onChildPriorityChange: (layerId: string, level: 1 | 2 | 3 | 4 | 5) => void;
-  towerKValue: 50 | 200;
-  onTowerKValueChange: (kValue: 50 | 200) => void;
+  towerKValue: 50 | 200 | 400;
+  onTowerKValueChange: (kValue: 50 | 200 | 400) => void;
   priorityLevels: {
     climate: number;
     social: number;
