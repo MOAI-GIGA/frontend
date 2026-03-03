@@ -1,24 +1,48 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
+import { MdSchool } from 'react-icons/md';
+import { TbPlugConnected } from 'react-icons/tb';
+import { FaFilter } from "react-icons/fa6";
 
-interface ConnectivityFilterProps {
+
+interface FilterState {
+  [key: string]: boolean;
+}
+
+interface FiltersComponentProps {
   connected: boolean;
   notConnected: boolean;
   unknown: boolean;
+  electricityConnected: boolean;
+  electricityNotConnected: boolean;
+  electricityUnknown: boolean;
+  educationLevel: FilterState;
   onChange: (filters: { connected: boolean; notConnected: boolean; unknown: boolean }) => void;
-  title?: string;
+  onElectricityChange: (filters: {
+    electricityConnected: boolean;
+    electricityNotConnected: boolean;
+    electricityUnknown: boolean;
+  }) => void;
+  onEducationChange: (filters: FilterState) => void;
   connectivityData?: any;
 }
 
-const ConnectivityFilter: React.FC<ConnectivityFilterProps> = ({
+const ConnectivityFilter: React.FC<FiltersComponentProps> = ({
   connected,
   notConnected,
   unknown,
+  electricityConnected,
+  electricityNotConnected,
+  electricityUnknown,
+  educationLevel,
   onChange,
-  title = 'Connectivity Filter',
+  onElectricityChange,
+  onEducationChange,
   connectivityData,
 }) => {
+  const [connectivityCollapsed, setConnectivityCollapsed] = useState(true);
+  const [electricityCollapsed, setElectricityCollapsed] = useState(true);
+  const [educationCollapsed, setEducationCollapsed] = useState(true);
 
-  // Calcular conteos de conectividad
   const connectivityCounts = useMemo(() => {
     if (!connectivityData?.features) {
       return { connected: 0, notConnected: 0, unknown: 0, total: 0 };
@@ -33,13 +57,118 @@ const ConnectivityFilter: React.FC<ConnectivityFilterProps> = ({
         acc.total++;
         return acc;
       },
-      { connected: 0, notConnected: 0, unknown: 0, total: 0 }
+      { connected: 0, notConnected: 0, unknown: 0, total: 0 },
     );
 
     return counts;
   }, [connectivityData]);
 
-  const handleFilterChange = (filterType: 'connected' | 'notConnected' | 'unknown', checked: boolean) => {
+  const electricityCounts = useMemo(() => {
+    if (!connectivityData?.features) {
+      return { connected: 0, notConnected: 0, unknown: 0, total: 0 };
+    }
+
+    const counts = connectivityData.features.reduce(
+      (acc: any, feature: any) => {
+        const electricity = feature.properties?.electricity_availability;
+        if (electricity === 'Yes') acc.connected++;
+        else if (electricity === 'No') acc.notConnected++;
+        else acc.unknown++; // null o undefined
+        acc.total++;
+        return acc;
+      },
+      { connected: 0, notConnected: 0, unknown: 0, total: 0 },
+    );
+
+    return counts;
+  }, [connectivityData]);
+
+  // Extract unique education_level values and their occurrence counts
+  const educationLevelData = useMemo(() => {
+    if (!connectivityData?.features) {
+      return { levels: [], counts: {} };
+    }
+
+    const levelCounts: { [key: string]: number } = {};
+    const levels = new Set<string>();
+
+    connectivityData.features.forEach((feature: any) => {
+      const level = feature.properties?.education_level;
+      if (level && level !== 'null' && level !== '') {
+        levels.add(level);
+        levelCounts[level] = (levelCounts[level] || 0) + 1;
+      }
+    });
+
+    return {
+      levels: Array.from(levels).sort(),
+      counts: levelCounts,
+    };
+  }, [connectivityData]);
+
+  // Auto-select all education levels on first data load
+  useEffect(() => {
+    if (connectivityData?.features && Object.keys(educationLevel).length === 0) {
+      const initialFilters: FilterState = {};
+      educationLevelData.levels.forEach((level) => {
+        initialFilters[level] = true;
+      });
+      if (Object.keys(initialFilters).length > 0) {
+        onEducationChange(initialFilters);
+      }
+    }
+  }, [educationLevelData, connectivityData?.features]);
+
+  // Cross-filter count: schools matching all active filters simultaneously
+  const filteredCounts = useMemo(() => {
+    if (!connectivityData?.features) {
+      return 0;
+    }
+
+    let count = 0;
+    connectivityData.features.forEach((feature: any) => {
+      const connectivity = feature.properties?.connectivity_status;
+      const connectivityMatch =
+        (connected && connectivity === 'connected') ||
+        (notConnected && connectivity === 'not_connected') ||
+        (unknown && (connectivity === 'unknown' || !connectivity));
+
+      if (!connectivityMatch) return;
+
+      const electricity = feature.properties?.electricity_availability;
+      const electricityMatch =
+        (electricityConnected && electricity === 'Yes') ||
+        (electricityNotConnected && electricity === 'No') ||
+        (electricityUnknown && (!electricity || electricity === null));
+
+      if (!electricityMatch) return;
+
+      const level = feature.properties?.education_level;
+      const educationMatch = Object.keys(educationLevel).some(
+        (key) => educationLevel[key] && level === key,
+      );
+
+      if (!educationMatch && Object.values(educationLevel).some((v) => v)) return;
+
+      count++;
+    });
+
+    return count;
+  }, [
+    connectivityData,
+    connected,
+    notConnected,
+    unknown,
+    electricityConnected,
+    electricityNotConnected,
+    electricityUnknown,
+    educationLevel,
+  ]);
+
+  const handleFilterChange = (
+    filterType: 'connected' | 'notConnected' | 'unknown',
+    checked: boolean,
+  ) => {
     const newFilters = {
       connected,
       notConnected,
@@ -49,24 +178,35 @@ const ConnectivityFilter: React.FC<ConnectivityFilterProps> = ({
     onChange(newFilters);
   };
 
-  const getConnectivityColor = (type: 'connected' | 'notConnected' | 'unknown') => {
-    switch (type) {
-      case 'connected':
-        return '#10b981'; // Verde
-      case 'notConnected':
-        return '#ef4444'; // Rojo
-      case 'unknown':
-        return '#0f0bf5'; // Azul
-      default:
-        return '#9ca3af';
-    }
+  const handleElectricityFilterChange = (
+    filterType: 'electricityConnected' | 'electricityNotConnected' | 'electricityUnknown',
+    checked: boolean,
+  ) => {
+    const newFilters = {
+      electricityConnected,
+      electricityNotConnected,
+      electricityUnknown,
+      [filterType]: checked,
+    };
+    onElectricityChange(newFilters);
+  };
+
+  const handleEducationChange = (level: string, checked: boolean) => {
+    const newFilters = {
+      ...educationLevel,
+      [level]: checked,
+    };
+    onEducationChange(newFilters);
   };
 
   const getConnectivityLabel = (type: 'connected' | 'notConnected' | 'unknown') => {
-    const count = type === 'connected' ? connectivityCounts.connected :
-                  type === 'notConnected' ? connectivityCounts.notConnected : 
-                  connectivityCounts.unknown;
-    
+    const count =
+      type === 'connected'
+        ? connectivityCounts.connected
+        : type === 'notConnected'
+          ? connectivityCounts.notConnected
+          : connectivityCounts.unknown;
+
     switch (type) {
       case 'connected':
         return `Connected (${count})`;
@@ -81,59 +221,281 @@ const ConnectivityFilter: React.FC<ConnectivityFilterProps> = ({
 
   return (
     <div className="connectivity-filter-container">
+      {/* Navbar estilo Sidebar */}
+      <div className="filters-navbar">
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <FaFilter size={12} color="white" />
+          <h2 className="filters-navbar-title">Filters</h2>
+        </div>
+        
+      </div>
+
       <div className="connectivity-filter-content">
-        <div className="connectivity-filter-header">
-          <span className="connectivity-filter-title">{title}</span>
+        {/* Schools Connectivity Section */}
+        <div
+          className="connectivity-filter-header"
+          onClick={() => setConnectivityCollapsed(!connectivityCollapsed)}
+          style={{
+            cursor: 'pointer',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            {
+            <img src="/icons/house.svg" alt="Schools" style={{ width: '16px', height: '16px', filter: 'brightness(0) invert(1)' }} />}
+            <span className="connectivity-filter-title">Schools Connectivity</span>
+          </div>
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            fill="none"
+            style={{
+              transform: connectivityCollapsed ? 'rotate(-90deg)' : 'rotate(0deg)',
+              transition: 'transform 0.2s ease',
+            }}
+          >
+            <path
+              d="M4 6L8 10L12 6"
+              stroke="white"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
         </div>
-        
-        <div className="connectivity-options">
-          {(['connected', 'notConnected', 'unknown'] as const).map((filterType) => {
-            const isChecked = filterType === 'connected' ? connected : 
-                             filterType === 'notConnected' ? notConnected : unknown;
-            
-            return (
-              <div key={filterType} className="connectivity-option">
-                <label className="connectivity-checkbox-label">
-                  <input
-                    type="checkbox"
-                    checked={isChecked}
-                    onChange={(e) => handleFilterChange(filterType, e.target.checked)}
-                    className="connectivity-checkbox-input"
-                  />
-                  <div className="connectivity-checkbox-custom">
-                    {isChecked && (
-                      <div className="connectivity-checkbox-check">
-                        <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                          <path 
-                            d="M2 6L5 9L10 3" 
-                            stroke="white" 
-                            strokeWidth="2" 
-                            strokeLinecap="round" 
-                            strokeLinejoin="round"
-                          />
-                        </svg>
-                      </div>
-                    )}
-                  </div>
-                  <div className="connectivity-option-info">
-                    <div 
-                      className="connectivity-dot"
-                      style={{ backgroundColor: getConnectivityColor(filterType) }}
+
+        {!connectivityCollapsed && (
+          <div className="connectivity-options">
+            {(['connected', 'notConnected', 'unknown'] as const).map((filterType) => {
+              const isChecked =
+                filterType === 'connected'
+                  ? connected
+                  : filterType === 'notConnected'
+                    ? notConnected
+                    : unknown;
+
+              return (
+                <div key={filterType} className="connectivity-option">
+                  <label className="connectivity-checkbox-label">
+                    <input
+                      type="checkbox"
+                      checked={isChecked}
+                      onChange={(e) => handleFilterChange(filterType, e.target.checked)}
+                      className="connectivity-checkbox-input"
                     />
-                    <span className="connectivity-label">{getConnectivityLabel(filterType)}</span>
-                  </div>
-                </label>
-              </div>
-            );
-          })}
+                    <div className="connectivity-checkbox-custom">
+                      {isChecked && (
+                        <div className="connectivity-checkbox-check">
+                          <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                            <path
+                              d="M2 6L5 9L10 3"
+                              stroke="white"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            />
+                          </svg>
+                        </div>
+                      )}
+                    </div>
+                    <div className="connectivity-option-info">
+                      <span className="connectivity-label">{getConnectivityLabel(filterType)}</span>
+                    </div>
+                  </label>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Electricity Availability Filter */}
+        <div
+          className="connectivity-filter-header"
+          onClick={() => setElectricityCollapsed(!electricityCollapsed)}
+          style={{
+            marginTop: '4px',
+            cursor: 'pointer',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            {
+            <TbPlugConnected size={16} color="white" />}
+
+            <span className="connectivity-filter-title">Electricity Availability</span>
+          </div>
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            fill="none"
+            style={{
+              transform: electricityCollapsed ? 'rotate(-90deg)' : 'rotate(0deg)',
+              transition: 'transform 0.2s ease',
+            }}
+          >
+            <path
+              d="M4 6L8 10L12 6"
+              stroke="white"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
         </div>
-        
-        <p className="connectivity-description">
-          Total schools: {connectivityCounts.total} | Showing: {(
-            (connected ? connectivityCounts.connected : 0) +
-            (notConnected ? connectivityCounts.notConnected : 0) +
-            (unknown ? connectivityCounts.unknown : 0)
-          )}
+
+        {!electricityCollapsed && (
+          <div className="connectivity-options">
+            {(
+              [
+                { key: 'electricityConnected', label: 'Yes' },
+                { key: 'electricityNotConnected', label: 'No' },
+                { key: 'electricityUnknown', label: 'Unknown' },
+              ] as const
+            ).map(({ key, label }) => {
+              const isChecked =
+                key === 'electricityConnected'
+                  ? electricityConnected
+                  : key === 'electricityNotConnected'
+                    ? electricityNotConnected
+                    : electricityUnknown;
+              const count =
+                key === 'electricityConnected'
+                  ? electricityCounts.connected
+                  : key === 'electricityNotConnected'
+                    ? electricityCounts.notConnected
+                    : electricityCounts.unknown;
+
+              return (
+                <div key={key} className="connectivity-option">
+                  <label className="connectivity-checkbox-label">
+                    <input
+                      type="checkbox"
+                      checked={isChecked}
+                      onChange={(e) => handleElectricityFilterChange(key, e.target.checked)}
+                      className="connectivity-checkbox-input"
+                    />
+                    <div className="connectivity-checkbox-custom">
+                      {isChecked && (
+                        <div className="connectivity-checkbox-check">
+                          <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                            <path
+                              d="M2 6L5 9L10 3"
+                              stroke="white"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            />
+                          </svg>
+                        </div>
+                      )}
+                    </div>
+                    <div className="connectivity-option-info">
+                      <span className="connectivity-label">
+                        {label} ({count})
+                      </span>
+                    </div>
+                  </label>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Education Level Section */}
+        <div
+          className="connectivity-filter-header"
+          onClick={() => setEducationCollapsed(!educationCollapsed)}
+          style={{
+            marginTop: '4px',
+            cursor: 'pointer',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            { 
+            <MdSchool size={16} color="white" />}
+            <span className="connectivity-filter-title">Education Level</span>
+          </div>
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            fill="none"
+            style={{
+              transform: educationCollapsed ? 'rotate(-90deg)' : 'rotate(0deg)',
+              transition: 'transform 0.2s ease',
+            }}
+          >
+            <path
+              d="M4 6L8 10L12 6"
+              stroke="white"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </div>
+
+        {!educationCollapsed && (
+          <div className="connectivity-options">
+            {educationLevelData.levels.map((level) => {
+              const isChecked = educationLevel[level] || false;
+              const count = educationLevelData.counts[level] || 0;
+
+              return (
+                <div key={level} className="connectivity-option">
+                  <label className="connectivity-checkbox-label">
+                    <input
+                      type="checkbox"
+                      checked={isChecked}
+                      onChange={(e) => handleEducationChange(level, e.target.checked)}
+                      className="connectivity-checkbox-input"
+                    />
+                    <div className="connectivity-checkbox-custom">
+                      {isChecked && (
+                        <div className="connectivity-checkbox-check">
+                          <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                            <path
+                              d="M2 6L5 9L10 3"
+                              stroke="white"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            />
+                          </svg>
+                        </div>
+                      )}
+                    </div>
+                    <div className="connectivity-option-info">
+                      <span className="connectivity-label">
+                        {level} ({count})
+                      </span>
+                    </div>
+                  </label>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Final Summary - muestra total de todas las escuelas y las que se muestran según los 3 filtros */}
+        <p
+          className="connectivity-description"
+          style={{
+            marginTop: '8px',
+            borderTop: '1px solid rgba(255,255,255,0.2)',
+            paddingTop: '6px',
+          }}
+        >
+          Total schools: {connectivityCounts.total} | Showing: {filteredCounts}
         </p>
       </div>
     </div>

@@ -1,8 +1,8 @@
 import React from 'react';
 
 interface KValueSelectorProps {
-  selectedKValue: 50 | 200;
-  onKValueChange: (kValue: 50 | 200) => void;
+  selectedKValue: 50 | 200 | 400;
+  onKValueChange: (kValue: 50 | 200 | 400) => void;
   className?: string;
 }
 
@@ -11,7 +11,7 @@ const KValueSelector: React.FC<KValueSelectorProps> = ({
   onKValueChange,
   className = '',
 }) => {
-  const kValues: Array<50 | 200> = [50, 200];
+  const kValues: Array<50 | 200 | 400> = [50, 200, 400];
 
   return (
     <div className={`priority-selector ${className}`}>
@@ -26,7 +26,7 @@ const KValueSelector: React.FC<KValueSelectorProps> = ({
             }}
             aria-label={`Network range ${kValue}km`}
           >
-            {kValue}km
+            {kValue}
           </button>
         ))}
       </div>

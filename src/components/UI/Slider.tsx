@@ -19,36 +19,26 @@ const Slider: React.FC<SliderProps> = ({
   title = 'Index Value Filter',
   showLabels = true,
 }) => {
-
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newValue = parseInt(e.target.value, 10);
-    console.log(`🎹️ Slider change:`, {
-      newValue: newValue,
-      min: min,
-      max: max,
-      showing: `values >= ${newValue}`
-    });
     onChange(newValue);
   };
 
   const getColorForValue = (val: number) => {
-    // La misma escala de colores que en MapContainer
-    if (val <= 25) return '#7CCF35';    // Verde
-    if (val <= 50) return '#FFDF20';    // Amarillo
-    if (val <= 75) return '#FF8904';    // Naranja
-    return '#E7180B';                   // Rojo
+    if (val <= 25) return '#7CCF35';
+    if (val <= 50) return '#FFDF20';
+    if (val <= 75) return '#FF8904';
+    return '#E7180B';
   };
 
+  // Green-to-red gradient matching the index color scale
   const getTrackBackground = () => {
-    // Gradiente de izquierda a derecha: Todos los colores → Solo rojos
-    // Izquierda (0) = Todos los puntos
-    // Derecha (100) = Solo rojos
     return `linear-gradient(to right, 
-      #7CCF35 0%,       // Verde para 0 (muestra todos)
-      #FFDF20 25%,      // Amarillo
-      #FF8904 50%,      // Naranja
-      #E7180B 75%,      // Rojo
-      #9F0712 100%      // Granate para 100 (solo rojos)
+      #7CCF35 0%,
+      #FFDF20 25%,
+      #FF8904 50%,
+      #E7180B 75%,
+      #9F0712 100%
     )`;
   };
 
@@ -58,13 +48,13 @@ const Slider: React.FC<SliderProps> = ({
         <div className="slider-header">
           <span className="slider-title">{title}</span>
           <div className="slider-value-display">
-            <div 
+            <div
               className="slider-color-indicator"
               style={{ backgroundColor: getColorForValue(value) }}
             />
           </div>
         </div>
-        
+
         <div className="slider-track-container">
           <input
             type="range"
@@ -75,7 +65,7 @@ const Slider: React.FC<SliderProps> = ({
             onChange={handleChange}
             className="global-slider"
             style={{
-              background: getTrackBackground()
+              background: getTrackBackground(),
             }}
           />
         </div>
@@ -89,10 +79,8 @@ const Slider: React.FC<SliderProps> = ({
             <span>100</span>
           </div>
         )}
-        
-        <p className="slider-description">
-          Showing points with index values ≥ {value}
-        </p>
+
+        <p className="slider-description">Showing points with index values ≥ {value}</p>
       </div>
     </div>
   );

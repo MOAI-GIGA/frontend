@@ -48,7 +48,7 @@ const MapControls: React.FC<MapControlsProps> = ({
         >
           <MdMyLocation size={20} />
         </button>
-        
+
         {onToggleStyle && (
           <button
             className="map-control-button"
@@ -56,7 +56,7 @@ const MapControls: React.FC<MapControlsProps> = ({
             title="Toggle Map Style"
             aria-label="Toggle between map styles"
             disabled={true}
-            style={{ opacity: 0.5, cursor: 'not-allowed'}}
+            style={{ opacity: 0.5, cursor: 'not-allowed' }}
           >
             <MdLayers size={20} />
           </button>

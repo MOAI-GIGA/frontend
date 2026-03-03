@@ -9,13 +9,11 @@ interface TooltipProps {
 }
 
 const Tooltip: React.FC<TooltipProps> = ({ school, position, onClose }) => {
-  // Función para formatear valores
   const formatValue = (value?: number): string => {
     if (value === undefined || value === null) return 'N/A';
     return value.toFixed(1);
   };
 
-  // Función para obtener color basado en valor
   const getColorForValue = (value?: number): string => {
     if (!value) return '#9ca3af';
     if (value <= 25) return '#7CCF35';
@@ -25,7 +23,7 @@ const Tooltip: React.FC<TooltipProps> = ({ school, position, onClose }) => {
   };
 
   return (
-    <div 
+    <div
       className="school-tooltip"
       style={{
         position: 'absolute',
@@ -39,21 +37,18 @@ const Tooltip: React.FC<TooltipProps> = ({ school, position, onClose }) => {
         {/* Header */}
         <div className="tooltip-header">
           <h3 className="tooltip-title">{school.name}</h3>
-          <button 
-            className="tooltip-close"
-            onClick={onClose}
-          >
+          <button className="tooltip-close" onClick={onClose}>
             ×
           </button>
         </div>
-        
+
         {/* Ubicación */}
         <div className="tooltip-section">
           <h4 className="tooltip-section-title">Ubicación</h4>
           <div className="tooltip-grid">
             <span className="tooltip-label">País:</span>
             <span className="tooltip-value">{school.country || 'N/A'}</span>
-            
+
             <span className="tooltip-label">Región:</span>
             <span className="tooltip-value">{school.region || 'N/A'}</span>
           </div>
@@ -68,7 +63,7 @@ const Tooltip: React.FC<TooltipProps> = ({ school, position, onClose }) => {
               <span className={`tooltip-value connectivity-${school.connectivity}`}>
                 {school.connectivity}
               </span>
-              
+
               {school.hasInternet !== undefined && (
                 <>
                   <span className="tooltip-label">Internet:</span>
@@ -77,7 +72,7 @@ const Tooltip: React.FC<TooltipProps> = ({ school, position, onClose }) => {
                   </span>
                 </>
               )}
-              
+
               {school.hasElectricity !== undefined && (
                 <>
                   <span className="tooltip-label">Electricidad:</span>
@@ -97,7 +92,7 @@ const Tooltip: React.FC<TooltipProps> = ({ school, position, onClose }) => {
             <div className="tooltip-grid">
               <span className="tooltip-label">Nivel:</span>
               <span className="tooltip-value">{school.educationLevel}</span>
-              
+
               {school.studentsCount && (
                 <>
                   <span className="tooltip-label">Estudiantes:</span>
@@ -118,77 +113,77 @@ const Tooltip: React.FC<TooltipProps> = ({ school, position, onClose }) => {
                 <span className="tooltip-label">Extreme Heat Index:</span>
                 <div className="tooltip-value-with-color">
                   <span className="tooltip-value">{formatValue(school.heatIndex)}</span>
-                  <div 
+                  <div
                     className="tooltip-color-indicator"
                     style={{ backgroundColor: getColorForValue(school.heatIndex) }}
                   />
                 </div>
               </>
             )}
-            
+
             {/* Poverty Index */}
             {school.povertyIndex !== undefined && (
               <>
                 <span className="tooltip-label">Poverty Index:</span>
                 <div className="tooltip-value-with-color">
                   <span className="tooltip-value">{formatValue(school.povertyIndex)}</span>
-                  <div 
+                  <div
                     className="tooltip-color-indicator"
                     style={{ backgroundColor: getColorForValue(school.povertyIndex) }}
                   />
                 </div>
               </>
             )}
-            
+
             {/* Aggregate Index */}
             {school.aggregateIndex !== undefined && (
               <>
                 <span className="tooltip-label">Aggregate Index:</span>
                 <div className="tooltip-value-with-color">
                   <span className="tooltip-value">{formatValue(school.aggregateIndex)}</span>
-                  <div 
+                  <div
                     className="tooltip-color-indicator"
                     style={{ backgroundColor: getColorForValue(school.aggregateIndex) }}
                   />
                 </div>
               </>
             )}
-            
+
             {/* Tower Heat Index */}
             {school.towerHeatIndex !== undefined && (
               <>
                 <span className="tooltip-label">Tower Heat Index:</span>
                 <div className="tooltip-value-with-color">
                   <span className="tooltip-value">{formatValue(school.towerHeatIndex)}</span>
-                  <div 
+                  <div
                     className="tooltip-color-indicator"
                     style={{ backgroundColor: getColorForValue(school.towerHeatIndex) }}
                   />
                 </div>
               </>
             )}
-            
+
             {/* Priority School Index */}
             {school.prioritySchoolIndex !== undefined && (
               <>
                 <span className="tooltip-label">Priority School Index:</span>
                 <div className="tooltip-value-with-color">
                   <span className="tooltip-value">{formatValue(school.prioritySchoolIndex)}</span>
-                  <div 
+                  <div
                     className="tooltip-color-indicator"
                     style={{ backgroundColor: getColorForValue(school.prioritySchoolIndex) }}
                   />
                 </div>
               </>
             )}
-            
+
             {/* Priority Tower Index */}
             {school.priorityTowerIndex !== undefined && (
               <>
                 <span className="tooltip-label">Priority Tower Index:</span>
                 <div className="tooltip-value-with-color">
                   <span className="tooltip-value">{formatValue(school.priorityTowerIndex)}</span>
-                  <div 
+                  <div
                     className="tooltip-color-indicator"
                     style={{ backgroundColor: getColorForValue(school.priorityTowerIndex) }}
                   />
@@ -206,7 +201,7 @@ const Tooltip: React.FC<TooltipProps> = ({ school, position, onClose }) => {
           </span>
         </div>
       </div>
-      
+
       {/* Flecha del tooltip */}
       <div className="tooltip-arrow" />
     </div>

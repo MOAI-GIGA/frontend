@@ -1,5 +1,40 @@
 import React, { useState } from 'react';
-import { MdCellTower, MdSchool, MdLayers, MdMenu, MdExpandMore, MdExpandLess } from 'react-icons/md';
+import {
+  MdCellTower,
+  MdSchool,
+  MdLayers,
+  MdMenu,
+  MdExpandMore,
+  MdExpandLess,
+  MdTerrain,
+  MdFlood,
+  MdRestaurant,
+  MdLocalHospital,
+  MdElectricalServices,
+  MdWbSunny,
+  MdPower,
+  MdWifi,
+  MdMonetizationOn,
+} from 'react-icons/md';
+import {
+  IoAccessibility,
+} from 'react-icons/io5';
+import { 
+  FaEarthAfrica,
+  FaPeopleRoof,
+  FaRoad,
+  FaTemperatureHigh,
+
+} from "react-icons/fa6";
+import { 
+  FaWind
+} from "react-icons/fa";
+
+import { 
+  GiReceiveMoney,
+  GiHealthNormal ,
+} from "react-icons/gi";
+
 import PrioritySelector from './PrioritySelector';
 import KValueSelector from './KValueSelector';
 
@@ -19,6 +54,8 @@ interface LayerConfig {
   parentId?: string;
   children?: LayerConfig[];
   isIndependent?: boolean;
+  abbreviation?: string;
+  icon?: string;
 }
 
 interface SidebarProps {
@@ -28,30 +65,45 @@ interface SidebarProps {
   heatLayerVisible: boolean;
   onToggleHeatLayer: () => void;
   onPriorityLevelChange: (layerId: string, level: 1 | 2 | 3 | 4 | 5) => void;
-  towerKValue: 50 | 200;
-  onTowerKValueChange: (kValue: 50 | 200) => void;
+  onChildPriorityChange: (layerId: string, level: 1 | 2 | 3 | 4 | 5) => void;
+  towerKValue: 50 | 200 | 400;
+  onTowerKValueChange: (kValue: 50 | 200 | 400) => void;
+  priorityLevels: {
+    climate: number;
+    social: number;
+    access: number;
+  };
 }
 
-const Sidebar: React.FC<SidebarProps> = ({ 
-  activeLayers, 
+const Sidebar: React.FC<SidebarProps> = ({
+  activeLayers,
   onToggleLayer,
   onToggleAllLayers,
   onPriorityLevelChange,
+  onChildPriorityChange,
   towerKValue,
   onTowerKValueChange,
+  priorityLevels,
 }) => {
-
   const [moreLayersExpanded, setMoreLayersExpanded] = useState(true);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [expandedParents, setExpandedParents] = useState<Set<string>>(new Set());
 
   // Filter priority layers and other layers (excluding children - they'll be rendered with their parents)
-  const priorityLayers = activeLayers.filter(layer => layer.group === 'priority' && !layer.parentId);
-  const otherLayers = activeLayers.filter(layer => layer.group === 'other' && !layer.parentId);
-  
+  const priorityLayers = activeLayers.filter(
+    (layer) => layer.group === 'priority' && !layer.parentId,
+  );
+  const existingTowersLayer = activeLayers.find((layer) => layer.id === 'existing-towers');
+  const otherLayers = activeLayers.filter(
+    (layer) => layer.group === 'other' && !layer.parentId && layer.id !== 'existing-towers',
+  );
+
+  // Check if any priority layer is active
+  const anyPriorityActive = priorityLayers.some((layer) => layer.visible);
+
   // Toggle expand/collapse for parent layers
   const toggleExpand = (layerId: string) => {
-    setExpandedParents(prev => {
+    setExpandedParents((prev) => {
       const newSet = new Set(prev);
       if (newSet.has(layerId)) {
         newSet.delete(layerId);
@@ -61,10 +113,10 @@ const Sidebar: React.FC<SidebarProps> = ({
       return newSet;
     });
   };
-  
+
   // Helper to get children of a parent layer
   const getChildrenLayers = (parentId: string): LayerConfig[] => {
-    return activeLayers.filter(layer => layer.parentId === parentId);
+    return activeLayers.filter((layer) => layer.parentId === parentId);
   };
 
   // Check if a layer is locked by a priority layer
@@ -72,17 +124,52 @@ const Sidebar: React.FC<SidebarProps> = ({
     return !!layer.lockedBy;
   };
 
+  // Check if a secondary layer is disabled (locked OR priority active)
+  const isSecondaryLayerDisabled = (layer: LayerConfig): boolean => {
+    if (layer.isPriorityLayer) return false;
+    if (layer.isIndependent) return false;
+    return isLayerLocked(layer) || anyPriorityActive;
+  };
+
   // Handle toggle with lock check
   const handleLayerToggle = (layerId: string) => {
-    const layer = activeLayers.find(l => l.id === layerId);
-    if (layer && !isLayerLocked(layer)) {
+    const layer = activeLayers.find((l) => l.id === layerId);
+    if (layer && !isSecondaryLayerDisabled(layer)) {
       onToggleLayer(layerId);
     }
   };
 
   const getLayerIcon = (layer: LayerConfig) => {
     const iconClass = `layer-icon ${layer.visible ? 'active' : 'inactive'}`;
-    
+
+    // If custom icon is specified, use it
+    if (layer.icon) {
+      const iconMap: { [key: string]: React.JSX.Element } = {
+        FaEarthAfrica: <FaEarthAfrica className={iconClass} />,
+        MdWbSunny: <MdWbSunny className={iconClass} />,
+        MdTerrain: <MdTerrain className={iconClass} />,
+        MdFlood: <MdFlood className={iconClass} />,
+        FaWind: <FaWind className={iconClass} />,
+        FaPeopleRoof: <FaPeopleRoof className={iconClass} />,
+        FaRoad: <FaRoad className={iconClass} />,
+        FaTemperatureHigh : <FaTemperatureHigh className={iconClass} />,
+        GiReceiveMoney: <GiReceiveMoney className={iconClass} />,
+        GiHealthNormal : <GiHealthNormal className={iconClass} />,
+        MdRestaurant: <MdRestaurant className={iconClass} />,
+        MdLocalHospital: <MdLocalHospital className={iconClass} />,
+        MdElectricalServices: <MdElectricalServices className={iconClass} />,
+        IoAccessibility: <IoAccessibility className={iconClass} />,
+        MdPower: <MdPower className={iconClass} />,
+        MdWifi: <MdWifi className={iconClass} />,
+        MdSchool: <MdSchool className={iconClass} />,
+        MdCellTower: <MdCellTower className={iconClass} />,
+        MdLayers: <MdLayers className={iconClass} />,
+        MdMonetizationOn: <MdMonetizationOn className={iconClass} />,
+      };
+      return iconMap[layer.icon] || <MdLayers className={iconClass} />;
+    }
+
+    // Fallback to layer type
     if (layer.layer === 'school') {
       return <MdSchool className={iconClass} />;
     }
@@ -93,11 +180,12 @@ const Sidebar: React.FC<SidebarProps> = ({
   };
 
   return (
-    <div className={`giga-maps-sidebar ${sidebarCollapsed ? 'sidebar-collapsed' : 'sidebar-expanded'}`}>
-      
+    <div
+      className={`giga-maps-sidebar ${sidebarCollapsed ? 'sidebar-collapsed' : 'sidebar-expanded'}`}
+    >
       {/* Sidebar colapsado - Solo icono pequeño en esquina superior izquierda */}
       {sidebarCollapsed && (
-        <button 
+        <button
           className="sidebar-collapsed-toggle"
           onClick={() => setSidebarCollapsed(false)}
           title="Expandir sidebar"
@@ -111,11 +199,18 @@ const Sidebar: React.FC<SidebarProps> = ({
         <div className="sidebar-expanded-content">
           {/* Header con botón de cerrar */}
           <div className="sidebar-header">
+            {/* Isotipos a la izquierda */}
+            <div className="sidebar-logos">
+              <img src="/img/isotipo_giga.png" alt="GIGA" className="sidebar-logo" />
+              <span className="sidebar-logo-separator">|</span>
+              <img src="/img/isotipo_moai.png" alt="MOAI" className="sidebar-logo" />
+            </div>
+
             <div className="sidebar-header-content">
               <h2 className="sidebar-title">GIGA ITU</h2>
               <p className="sidebar-subtitle">UNICEF Project Connect</p>
             </div>
-            <button 
+            <button
               className="sidebar-close-button"
               onClick={() => setSidebarCollapsed(true)}
               title="Colapsar sidebar"
@@ -126,28 +221,24 @@ const Sidebar: React.FC<SidebarProps> = ({
 
           {/* Controls con scroll */}
           <div className="sidebar-scrollable-content">
-            
             {/* Toggles para PRIORITY LAYERS */}
             <div className="layer-section">
               <h3 className="section-title">Priority layers</h3>
-              
+
               {priorityLayers.map((layer) => (
                 <div key={layer.id} className="layer-item">
                   <div className="layer-toggle" onClick={() => handleLayerToggle(layer.id)}>
-                    
                     {/* Icono de la capa */}
                     <div className={`layer-icon-container ${layer.visible ? 'active' : ''}`}>
                       {getLayerIcon(layer)}
                     </div>
-                    
+
                     {/* Información de la capa */}
                     <div className="layer-info">
                       <span className="layer-name">{layer.name}</span>
                       <p className="layer-description">{layer.description}</p>
                     </div>
-                    
-                    
-                    
+
                     {/* Toggle Switch */}
                     <div className="toggle-switch">
                       <input
@@ -161,7 +252,7 @@ const Sidebar: React.FC<SidebarProps> = ({
                       </div>
                     </div>
                   </div>
-                  
+
                   {/* K Value Selector - Solo para Optimal Tower Network cuando está ACTIVA */}
                   {layer.id === 'optimal-tower-network' && layer.visible && (
                     <KValueSelector
@@ -175,177 +266,301 @@ const Sidebar: React.FC<SidebarProps> = ({
 
             {/* Toggles para MORE LAYERS */}
             <div className="layer-section">
-              <div 
+              <div
                 className="section-header-expandable"
                 onClick={() => setMoreLayersExpanded(!moreLayersExpanded)}
               >
                 <h3 className="section-title">More layers</h3>
                 {moreLayersExpanded ? <MdExpandLess size={20} /> : <MdExpandMore size={20} />}
               </div>
-              
+
               <div className={`expandable-layers ${moreLayersExpanded ? 'expanded' : 'collapsed'}`}>
                 {otherLayers.map((layer) => {
                   const locked = isLayerLocked(layer);
+                  const disabled = isSecondaryLayerDisabled(layer);
                   const hasChildren = getChildrenLayers(layer.id).length > 0;
                   const isExpanded = expandedParents.has(layer.id);
-                  
+
                   return (
-                  <div key={layer.id} className={`layer-item ${locked ? 'layer-locked' : ''}`}>
-                    <div 
-                      className={`layer-toggle ${locked ? 'disabled' : ''}`} 
-                      onClick={() => handleLayerToggle(layer.id)}
-                      style={{ cursor: locked ? 'not-allowed' : 'pointer' }}
-                    >
-                      
-                      {/* Icono de expandir/colapsar para padres con hijos */}
-                      {hasChildren && (
-                        <div 
-                          className="expand-icon"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            toggleExpand(layer.id);
-                          }}
-                          style={{ cursor: 'pointer', marginRight: '8px' }}
-                        >
-                          {isExpanded ? <MdExpandLess size={20} /> : <MdExpandMore size={20} />}
+                    <div key={layer.id} className={`layer-item ${locked ? 'layer-locked' : ''}`}>
+                      <div
+                        className={`layer-toggle ${disabled ? 'disabled' : ''}`}
+                        onClick={() => handleLayerToggle(layer.id)}
+                        style={{ cursor: disabled ? 'not-allowed' : 'pointer' }}
+                      >
+                        {/* Icono de expandir/colapsar para padres con hijos */}
+                        {hasChildren && (
+                          <div
+                            className="expand-icon"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              toggleExpand(layer.id);
+                            }}
+                            style={{ cursor: 'pointer', marginRight: '8px' }}
+                          >
+                            {isExpanded ? <MdExpandLess size={20} /> : <MdExpandMore size={20} />}
+                          </div>
+                        )}
+
+                        {/* Icono de la capa */}
+                        <div className={`layer-icon-container ${layer.visible ? 'active' : ''}`}>
+                          {getLayerIcon(layer)}
+                        </div>
+
+                        {/* Información de la capa */}
+                        <div className="layer-info">
+                          <div className="layer-name-container">
+                            <span className="layer-name">{layer.name}</span>
+                          </div>
+                          <p className="layer-description">{layer.description}</p>
+                        </div>
+
+                        {/* Toggle Switch */}
+                        <div className={`toggle-switch ${disabled ? 'disabled' : ''}`}>
+                          <input
+                            type="checkbox"
+                            checked={layer.visible}
+                            onChange={() => {}} // Controlado por el div
+                            className="toggle-input"
+                            disabled={disabled}
+                          />
+                          <div className={`toggle-track ${layer.visible ? 'active' : 'inactive'}`}>
+                            <div
+                              className={`toggle-thumb ${layer.visible ? 'active' : 'inactive'}`}
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Priority Selector - Solo visible cuando está BLOQUEADA por priority layer Y hay priority activa */}
+                      {locked && anyPriorityActive && (
+                        <PrioritySelector
+                          selectedLevel={layer.priorityLevel || 3}
+                          onLevelChange={(level) => onPriorityLevelChange(layer.id, level)}
+                        />
+                      )}
+
+                      {/* Children Layers - Solo visibles cuando el parent está expandido */}
+                      {isExpanded && getChildrenLayers(layer.id).length > 0 && (
+                        <div className="child-layers-container">
+                          {getChildrenLayers(layer.id).map((childLayer) => {
+                            const childLocked = isLayerLocked(childLayer);
+                            const childDisabled = isSecondaryLayerDisabled(childLayer) || disabled;
+
+                            // Show sub-index priority selector only when parent weight = 5 AND a priority layer is active
+                            let showChildPrioritySelector = false;
+                            if (anyPriorityActive) {
+                              if (layer.id === 'climate-index' && priorityLevels.climate === 5) {
+                                showChildPrioritySelector = true;
+                              } else if (layer.id === 'social-index' && priorityLevels.social === 5) {
+                                showChildPrioritySelector = true;
+                              } else if (
+                                layer.id === 'accessibility-index' &&
+                                priorityLevels.access === 5
+                              ) {
+                                showChildPrioritySelector = true;
+                              }
+                            }
+
+                            return (
+                              <div
+                                key={childLayer.id}
+                                className={`layer-item child-layer ${childLocked ? 'layer-locked' : ''}`}
+                              >
+                                <div
+                                  className={`layer-toggle ${childDisabled ? 'disabled' : ''}`}
+                                  onClick={() => !childDisabled && handleLayerToggle(childLayer.id)}
+                                  style={{ cursor: childDisabled ? 'not-allowed' : 'pointer' }}
+                                >
+                                  {/* Icono de la capa child */}
+                                  <div
+                                    className={`layer-icon-container ${childLayer.visible ? 'active' : ''}`}
+                                  >
+                                    {getLayerIcon(childLayer)}
+                                  </div>
+
+                                  {/* Información de la capa child */}
+                                  <div className="layer-info">
+                                    <div className="layer-name-container">
+                                      <span className="layer-name">{childLayer.name}</span>
+                                      {childLocked}
+                                    </div>
+                                    <p className="layer-description">{childLayer.description}</p>
+                                  </div>
+
+                                  {/* Toggle Switch para child */}
+                                  <div
+                                    className={`toggle-switch ${childDisabled ? 'disabled' : ''}`}
+                                  >
+                                    <input
+                                      type="checkbox"
+                                      checked={childLayer.visible}
+                                      onChange={() => {}}
+                                      className="toggle-input"
+                                      disabled={childDisabled}
+                                    />
+                                    <div
+                                      className={`toggle-track ${childLayer.visible ? 'active' : 'inactive'}`}
+                                    >
+                                      <div
+                                        className={`toggle-thumb ${childLayer.visible ? 'active' : 'inactive'}`}
+                                      />
+                                    </div>
+                                  </div>
+                                </div>
+
+                                {/* Priority Selector para child - SOLO visible cuando parent = 5 */}
+                                {showChildPrioritySelector && (
+                                  <PrioritySelector
+                                    selectedLevel={childLayer.priorityLevel || 3}
+                                    onLevelChange={(level) =>
+                                      onChildPriorityChange(childLayer.id, level)
+                                    }
+                                  />
+                                )}
+                              </div>
+                            );
+                          })}
                         </div>
                       )}
-                      
-                      {/* Icono de la capa */}
-                      <div className={`layer-icon-container ${layer.visible ? 'active' : ''}`}>
-                        {getLayerIcon(layer)}
-                      </div>
-                      
-                      {/* Información de la capa */}
-                      <div className="layer-info">
-                        <div className="layer-name-container">
-                          <span className="layer-name">{layer.name}</span>
-                        </div>
-                        <p className="layer-description">{layer.description}</p>
-                      </div>
-                      
-                      
-                      
-                      {/* Toggle Switch */}
-                      <div className={`toggle-switch ${locked ? 'disabled' : ''}`}>
-                        <input
-                          type="checkbox"
-                          checked={layer.visible}
-                          onChange={() => {}} // Controlado por el div
-                          className="toggle-input"
-                          disabled={locked}
-                        />
-                        <div className={`toggle-track ${layer.visible ? 'active' : 'inactive'}`}>
-                          <div className={`toggle-thumb ${layer.visible ? 'active' : 'inactive'}`} />
-                        </div>
-                      </div>
                     </div>
-                    
-                    {/* Priority Selector - Solo visible cuando está BLOQUEADA por priority layer */}
-                    {locked && (
-                      <PrioritySelector
-                        selectedLevel={layer.priorityLevel || 3}
-                        onLevelChange={(level) => onPriorityLevelChange(layer.id, level)}
-                      />
-                    )}
-                    
-                    {/* Children Layers - Solo visibles cuando el parent está expandido */}
-                    {isExpanded && getChildrenLayers(layer.id).length > 0 && (
-                      <div className="child-layers-container">
-                        {getChildrenLayers(layer.id).map((childLayer) => {
-                          const childLocked = isLayerLocked(childLayer);
-                          
-                          return (
-                            <div key={childLayer.id} className={`layer-item child-layer ${childLocked ? 'layer-locked' : ''}`}>
-                              <div 
-                                className={`layer-toggle ${childLocked || locked ? 'disabled' : ''}`}
-                                onClick={() => !locked && !childLocked && handleLayerToggle(childLayer.id)}
-                                style={{ cursor: (childLocked || locked) ? 'not-allowed' : 'pointer' }}
-                              >
-                                {/* Icono de la capa child */}
-                                <div className={`layer-icon-container ${childLayer.visible ? 'active' : ''}`}>
-                                  {getLayerIcon(childLayer)}
-                                </div>
-                                
-                                {/* Información de la capa child */}
-                                <div className="layer-info">
-                                  <div className="layer-name-container">
-                                    <span className="layer-name">{childLayer.name}</span>
-                                    {childLocked}
-                                  </div>
-                                  <p className="layer-description">{childLayer.description}</p>
-                                </div>
-                                
-                                {/* Toggle Switch para child */}
-                                <div className={`toggle-switch ${(childLocked || locked) ? 'disabled' : ''}`}>
-                                  <input
-                                    type="checkbox"
-                                    checked={childLayer.visible}
-                                    onChange={() => {}}
-                                    className="toggle-input"
-                                    disabled={childLocked || locked}
-                                  />
-                                  <div className={`toggle-track ${childLayer.visible ? 'active' : 'inactive'}`}>
-                                    <div className={`toggle-thumb ${childLayer.visible ? 'active' : 'inactive'}`} />
-                                  </div>
-                                </div>
-                              </div>
-                              
-                              {/* Priority Selector para child - Solo visible cuando está BLOQUEADO */}
-                              {childLocked && (
-                                <PrioritySelector
-                                  selectedLevel={childLayer.priorityLevel || 3}
-                                  onLevelChange={(level) => onPriorityLevelChange(childLayer.id, level)}
-                                />
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
                   );
                 })}
               </div>
             </div>
 
+            {/* Existing Towers Layer - Independent section */}
+            {existingTowersLayer && (
+              <div className="layer-section">
+                <div className="layer-item">
+                  <div
+                    className="layer-toggle"
+                    onClick={() => handleLayerToggle(existingTowersLayer.id)}
+                  >
+                    {/* Icono de la capa */}
+                    <div className={`layer-icon-container ${existingTowersLayer.visible ? 'active' : ''}`}>
+                      {getLayerIcon(existingTowersLayer)}
+                    </div>
+
+                    {/* Información de la capa */}
+                    <div className="layer-info">
+                      <span className="layer-name">{existingTowersLayer.name}</span>
+                      <p className="layer-description">{existingTowersLayer.description}</p>
+                    </div>
+
+                    {/* Toggle Switch */}
+                    <div className="toggle-switch">
+                      <input
+                        type="checkbox"
+                        checked={existingTowersLayer.visible}
+                        onChange={() => {}} // Controlado por el div
+                        className="toggle-input"
+                      />
+                      <div className={`toggle-track ${existingTowersLayer.visible ? 'active' : 'inactive'}`}>
+                        <div className={`toggle-thumb ${existingTowersLayer.visible ? 'active' : 'inactive'}`} />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
             {/* Control para todas las capas */}
             <div className="layer-section">
               <div className="layer-item">
-                <div className="layer-toggle" onClick={(e) => {
-                  e.preventDefault();
-                  onToggleAllLayers(!activeLayers.every(l => l.visible));
-                }}>
-                  <div className={`layer-icon-container ${activeLayers.every(l => l.visible) ? 'active' : ''}`}>
-                    <MdLayers className={`layer-icon ${activeLayers.every(l => l.visible) ? 'active' : 'inactive'}`} />
+                <div
+                  className={`layer-toggle ${anyPriorityActive ? 'disabled' : ''}`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    if (anyPriorityActive) return; // No hacer nada si hay priority activa
+                    const secondaryParentLayers = activeLayers.filter(
+                      (l) => l.group === 'other' && !l.parentId,
+                    );
+                    const allSecondaryParentVisible =
+                      secondaryParentLayers.length > 0 &&
+                      secondaryParentLayers.every((l) => l.visible || l.lockedBy);
+                    onToggleAllLayers(!allSecondaryParentVisible);
+                  }}
+                  style={{ cursor: anyPriorityActive ? 'not-allowed' : 'pointer' }}
+                >
+                  <div
+                    className={`layer-icon-container ${activeLayers.filter((l) => l.group === 'other' && !l.parentId).every((l) => l.visible || l.lockedBy) ? 'active' : ''}`}
+                  >
+                    <MdLayers
+                      className={`layer-icon ${activeLayers.filter((l) => l.group === 'other' && !l.parentId).every((l) => l.visible || l.lockedBy) ? 'active' : 'inactive'}`}
+                    />
                   </div>
                   <div className="layer-info">
                     <span className="layer-name">All data layers</span>
-                    <p className="layer-description">Toggle all school data layers</p>
+                    <p className="layer-description">Toggle all secondary layers</p>
                   </div>
-                  <div className="toggle-switch">
+                  <div className={`toggle-switch ${anyPriorityActive ? 'disabled' : ''}`}>
                     <input
                       type="checkbox"
-                      checked={activeLayers.every(l => l.visible)}
-                      onChange={(e) => onToggleAllLayers(e.target.checked)}
+                      checked={activeLayers
+                        .filter((l) => l.group === 'other' && !l.parentId)
+                        .every((l) => l.visible || l.lockedBy)}
+                      onChange={(e) => !anyPriorityActive && onToggleAllLayers(e.target.checked)}
                       className="toggle-input"
+                      disabled={anyPriorityActive}
                     />
-                    <div className={`toggle-track ${activeLayers.every(l => l.visible) ? 'active' : 'inactive'}`}>
-                      <div className={`toggle-thumb ${activeLayers.every(l => l.visible) ? 'active' : 'inactive'}`} />
+                    <div
+                      className={`toggle-track ${activeLayers.filter((l) => l.group === 'other' && !l.parentId).every((l) => l.visible || l.lockedBy) ? 'active' : 'inactive'}`}
+                    >
+                      <div
+                        className={`toggle-thumb ${activeLayers.every((l) => l.visible) ? 'active' : 'inactive'}`}
+                      />
                     </div>
                   </div>
                 </div>
               </div>
             </div>
-
           </div>
 
           {/* Footer */}
           <div className="sidebar-footer">
-            <p className="sidebar-footer-text">Giga-UNICEF-ITU | MOAI</p>
-            <p className="sidebar-copyright">© MOAI Analytics 2026</p>
-            <p className="filter-counter">
-              {activeLayers.filter(l => l.visible).length} of {activeLayers.length} layers active
+            <p className="filter-counter" style={{ fontSize: '0.9rem', fontWeight: '600', marginBottom: '8px' }}>
+              {activeLayers.filter((l) => l.visible).length} of {activeLayers.length} layers active
+            </p>
+            <p className="sidebar-footer-text" style={{ fontSize: '0.75rem', marginBottom: '2px' }}>GIGA-UNICEF-ITU | MOAI</p>
+            <p className="sidebar-copyright" style={{ fontSize: '0.7rem', marginBottom: '2px' }}>
+              ©{' '}
+              <a
+                href="https://moaianalytics.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ color: 'inherit', textDecoration: 'none' }}
+                onMouseEnter={(e) => (e.currentTarget.style.color = '#2563eb')}
+                onMouseLeave={(e) => (e.currentTarget.style.color = 'inherit')}
+              >
+                MOAI Analytics
+              </a>{' '}
+              2026
+            </p>
+            <p className="sidebar-copyright" style={{ fontSize: '0.65rem', opacity: 0.7 }}>
+              ©{' '}
+              <a
+                href="https://www.openstreetmap.org/copyright"
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ color: 'inherit', textDecoration: 'none' }}
+                onMouseEnter={(e) => (e.currentTarget.style.color = '#2563eb')}
+                onMouseLeave={(e) => (e.currentTarget.style.color = 'inherit')}
+              >
+                OpenStreetMap contributors
+              </a>{' '}
+              |{' '}
+              ©{' '}
+              <a
+                href="https://carto.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ color: 'inherit', textDecoration: 'none' }}
+                onMouseEnter={(e) => (e.currentTarget.style.color = '#2563eb')}
+                onMouseLeave={(e) => (e.currentTarget.style.color = 'inherit')}
+              >
+                CARTO
+              </a>
             </p>
           </div>
         </div>
