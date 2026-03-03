@@ -1884,7 +1884,7 @@ body {
 
 /* Footer */
 .sidebar-footer {
-  padding: 24px;
+  padding: 8px 0px 8px 0px;
   border-top: 1px solid #2d3748;
   flex-shrink: 0;
 }
