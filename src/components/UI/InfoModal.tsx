@@ -14,7 +14,7 @@ const InfoModal: React.FC<InfoModalProps> = ({ isOpen, onClose }) => {
       <div className="info-modal-content" onClick={(e) => e.stopPropagation()}>
         {/* Header */}
         <div className="info-modal-header">
-          <h2 className="info-modal-title">GIGA Maps - User Guide</h2>
+          <h2 className="info-modal-title">MOAI | GIGA - User Guide</h2>
           <button className="info-modal-close" onClick={onClose} title="Close">
             <MdClose size={24} />
           </button>
@@ -23,7 +23,7 @@ const InfoModal: React.FC<InfoModalProps> = ({ isOpen, onClose }) => {
         {/* Body */}
         <div className="info-modal-body">
           <section className="info-section">
-            <h3 className="info-section-title">Welcome to GIGA Maps</h3>
+            <h3 className="info-section-title">Welcome to MOAI | GIGA - Mozambique</h3>
             <p className="info-text">
               This application visualizes priority indices for school connectivity based on multiple
               factors including climate, social conditions, and accessibility metrics.
