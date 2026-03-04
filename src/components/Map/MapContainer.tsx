@@ -423,6 +423,12 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
   });
 
   const [educationFilters, setEducationFilters] = useState<{ [key: string]: boolean }>({});
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [mobileSidebarHeightVh, setMobileSidebarHeightVh] = useState(52);
+
+  const [isConnectivityFilterMinimized, setIsConnectivityFilterMinimized] = useState(
+    window.innerWidth <= 1200,
+  );
 
   const [currentMapStyle, setCurrentMapStyle] = useState(0);
 
@@ -1743,8 +1749,31 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
     connectivityData,
     calculateCoveredSchools,
   ]);
+
+  // Handle window resize to auto-minimize connectivity filter on small screens
+  useEffect(() => {
+    const handleResize = () => {
+      setIsConnectivityFilterMinimized(window.innerWidth <= 1200);
+    };
+
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
   return (
     <div className={`giga-maps-app ${className}`}>
+      <div className="mobile-global-header">
+        <div className="mobile-global-header-logos">
+          <img src="/img/isotipo_giga.png" alt="GIGA" className="mobile-global-header-logo" />
+          <span className="mobile-global-header-separator">|</span>
+          <img src="/img/isotipo_moai.png" alt="MOAI" className="mobile-global-header-logo" />
+        </div>
+        <div className="mobile-global-header-text">
+          <h2 className="mobile-global-header-title">GIGA ITU</h2>
+          <p className="mobile-global-header-subtitle">UNICEF Project Connect</p>
+        </div>
+      </div>
+
       {/* Sidebar - Fixed Left Panel */}
       <div>
         <Sidebar
@@ -1758,10 +1787,17 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
           towerKValue={towerKValue}
           onTowerKValueChange={handleTowerKValueChange}
           priorityLevels={priorityLevels}
+          onCollapseChange={setIsSidebarCollapsed}
+          onMobileHeightChange={setMobileSidebarHeightVh}
         />
       </div>
 
-      <div className="map-container">
+      <div
+        className={`map-container ${isSidebarCollapsed ? 'mobile-sidebar-collapsed' : ''} ${!isConnectivityFilterMinimized ? 'connectivity-expanded' : ''}`}
+        style={{
+          '--mobile-bottom-offset': isSidebarCollapsed ? '40px' : `${mobileSidebarHeightVh}vh`,
+        } as React.CSSProperties}
+      >
         <div ref={mapContainer} className="map-canvas" />
 
         <MapControls
@@ -1769,6 +1805,8 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
           onZoomOut={handleZoomOut}
           onFitBounds={handleFitBounds}
           onToggleStyle={handleToggleStyle}
+          onToggleConnectivityFilter={() => setIsConnectivityFilterMinimized(false)}
+          showConnectivityFilterButton={isConnectivityFilterMinimized}
         />
 
         <Slider
@@ -1793,6 +1831,8 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
           onElectricityChange={handleElectricityChange}
           onEducationChange={handleEducationChange}
           connectivityData={connectivityData}
+          isMinimized={isConnectivityFilterMinimized}
+          onToggleMinimized={setIsConnectivityFilterMinimized}
         />
 
         <LoaderModal isVisible={isLoadingPriority} message="Loading priority data..." />
