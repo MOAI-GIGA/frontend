@@ -24,6 +24,8 @@ interface FiltersComponentProps {
   }) => void;
   onEducationChange: (filters: FilterState) => void;
   connectivityData?: any;
+  isMinimized?: boolean;
+  onToggleMinimized?: (minimized: boolean) => void;
 }
 
 const ConnectivityFilter: React.FC<FiltersComponentProps> = ({
@@ -38,6 +40,8 @@ const ConnectivityFilter: React.FC<FiltersComponentProps> = ({
   onElectricityChange,
   onEducationChange,
   connectivityData,
+  isMinimized = true,
+  onToggleMinimized,
 }) => {
   const [connectivityCollapsed, setConnectivityCollapsed] = useState(true);
   const [electricityCollapsed, setElectricityCollapsed] = useState(true);
@@ -50,10 +54,10 @@ const ConnectivityFilter: React.FC<FiltersComponentProps> = ({
 
     const counts = connectivityData.features.reduce(
       (acc: any, feature: any) => {
-        const status = feature.properties?.connectivity_status;
-        if (status === 'connected') acc.connected++;
-        else if (status === 'not_connected') acc.notConnected++;
-        else if (status === 'unknown') acc.unknown++;
+        const status = feature.properties?.connectivity;
+        if (status === 'Yes') acc.connected++;
+        else if (status === 'No') acc.notConnected++;
+        else if (status === 'Unknown' || status === null || status === undefined) acc.unknown++;
         acc.total++;
         return acc;
       },
@@ -127,11 +131,11 @@ const ConnectivityFilter: React.FC<FiltersComponentProps> = ({
 
     let count = 0;
     connectivityData.features.forEach((feature: any) => {
-      const connectivity = feature.properties?.connectivity_status;
+      const connectivity = feature.properties?.connectivity;
       const connectivityMatch =
-        (connected && connectivity === 'connected') ||
-        (notConnected && connectivity === 'not_connected') ||
-        (unknown && (connectivity === 'unknown' || !connectivity));
+        (connected && connectivity === 'Yes') ||
+        (notConnected && connectivity === 'No') ||
+        (unknown && (connectivity === 'Unknown' || connectivity === null || connectivity === undefined));
 
       if (!connectivityMatch) return;
 
@@ -220,17 +224,36 @@ const ConnectivityFilter: React.FC<FiltersComponentProps> = ({
   };
 
   return (
-    <div className="connectivity-filter-container">
-      {/* Navbar estilo Sidebar */}
-      <div className="filters-navbar">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <FaFilter size={12} color="white" />
-          <h2 className="filters-navbar-title">Filters</h2>
-        </div>
-        
-      </div>
+    <div className={`connectivity-filter-container ${isMinimized ? 'connectivity-filter-minimized' : 'connectivity-filter-expanded'}`}>
+      {isMinimized ? null : (
+        <>
+          {/* Navbar estilo Sidebar */}
+          <div className="filters-navbar">
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <FaFilter size={12} color="white" />
+                <h2 className="filters-navbar-title">Filters</h2>
+              </div>
+              <button
+                onClick={() => onToggleMinimized?.(true)}
+                className="connectivity-filter-close"
+                title="Close Filters"
+                aria-label="Close filters"
+              >
+                <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                  <path
+                    d="M15 5L5 15M5 5L15 15"
+                    stroke="white"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </button>
+            </div>
+          </div>
 
-      <div className="connectivity-filter-content">
+          <div className="connectivity-filter-content">
         {/* Schools Connectivity Section */}
         <div
           className="connectivity-filter-header"
@@ -498,6 +521,8 @@ const ConnectivityFilter: React.FC<FiltersComponentProps> = ({
           Total schools: {connectivityCounts.total} | Showing: {filteredCounts}
         </p>
       </div>
+        </>
+      )}
     </div>
   );
 };

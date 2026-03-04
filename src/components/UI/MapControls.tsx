@@ -1,11 +1,14 @@
 import React from 'react';
 import { MdAdd, MdRemove, MdMyLocation, MdLayers } from 'react-icons/md';
+import { FaFilter } from 'react-icons/fa6';
 
 interface MapControlsProps {
   onZoomIn: () => void;
   onZoomOut: () => void;
   onFitBounds: () => void;
   onToggleStyle?: () => void;
+  onToggleConnectivityFilter?: () => void;
+  showConnectivityFilterButton?: boolean;
   className?: string;
 }
 
@@ -14,6 +17,8 @@ const MapControls: React.FC<MapControlsProps> = ({
   onZoomOut,
   onFitBounds,
   onToggleStyle,
+  onToggleConnectivityFilter,
+  showConnectivityFilterButton = false,
   className = '',
 }) => {
   return (
@@ -59,6 +64,18 @@ const MapControls: React.FC<MapControlsProps> = ({
             style={{ opacity: 0.5, cursor: 'not-allowed' }}
           >
             <MdLayers size={20} />
+          </button>
+        )}
+
+        {/* Connectivity Filter Button (Mobile/Tablet) */}
+        {showConnectivityFilterButton && onToggleConnectivityFilter && (
+          <button
+            className="map-control-button"
+            onClick={onToggleConnectivityFilter}
+            title="Open Filters"
+            aria-label="Open connectivity filters"
+          >
+            <FaFilter size={16} />
           </button>
         )}
       </div>

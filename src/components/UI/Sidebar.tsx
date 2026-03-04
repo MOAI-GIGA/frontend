@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   MdCellTower,
   MdSchool,
@@ -73,6 +73,8 @@ interface SidebarProps {
     social: number;
     access: number;
   };
+  onCollapseChange?: (collapsed: boolean) => void;
+  onMobileHeightChange?: (heightVh: number) => void;
 }
 
 const Sidebar: React.FC<SidebarProps> = ({
@@ -84,10 +86,22 @@ const Sidebar: React.FC<SidebarProps> = ({
   towerKValue,
   onTowerKValueChange,
   priorityLevels,
+  onCollapseChange,
+  onMobileHeightChange,
 }) => {
+  const MOBILE_COLLAPSED_HEIGHT_PX = 40;
+  const MOBILE_MIN_EXPANDED_VH = 52;
+  const MOBILE_MAX_EXPANDED_VH = 64;
+  const MOBILE_COLLAPSE_THRESHOLD_VH = 30;
+
   const [moreLayersExpanded, setMoreLayersExpanded] = useState(true);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileSidebarHeightVh, setMobileSidebarHeightVh] = useState(52);
+  const [isMobileViewport, setIsMobileViewport] = useState(window.innerWidth <= 768);
+  const [isDragging, setIsDragging] = useState(false);
   const [expandedParents, setExpandedParents] = useState<Set<string>>(new Set());
+  const dragStartY = useRef(0);
+  const dragStartVh = useRef(52);
 
   // Filter priority layers and other layers (excluding children - they'll be rendered with their parents)
   const priorityLayers = activeLayers.filter(
@@ -118,6 +132,88 @@ const Sidebar: React.FC<SidebarProps> = ({
   const getChildrenLayers = (parentId: string): LayerConfig[] => {
     return activeLayers.filter((layer) => layer.parentId === parentId);
   };
+
+  const updateSidebarCollapsed = (collapsed: boolean) => {
+    setSidebarCollapsed(collapsed);
+
+    if (!collapsed && isMobileViewport && mobileSidebarHeightVh < MOBILE_MIN_EXPANDED_VH) {
+      setMobileSidebarHeightVh(MOBILE_MIN_EXPANDED_VH);
+    }
+
+    onCollapseChange?.(collapsed);
+  };
+
+  const handleDragStart = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!isMobileViewport || sidebarCollapsed) return;
+
+    dragStartY.current = event.clientY;
+    dragStartVh.current = mobileSidebarHeightVh;
+    setIsDragging(true);
+  };
+
+  useEffect(() => {
+    const handleResize = () => {
+      const isMobile = window.innerWidth <= 768;
+      setIsMobileViewport(isMobile);
+
+      if (!isMobile) {
+        setIsDragging(false);
+      }
+    };
+
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  useEffect(() => {
+    onMobileHeightChange?.(mobileSidebarHeightVh);
+  }, [mobileSidebarHeightVh, onMobileHeightChange]);
+
+  useEffect(() => {
+    if (!isDragging) return;
+
+    const handlePointerMove = (event: PointerEvent) => {
+      const deltaY = event.clientY - dragStartY.current;
+      const deltaVh = (deltaY / window.innerHeight) * 100;
+      const nextVh = Math.min(
+        MOBILE_MAX_EXPANDED_VH,
+        Math.max(MOBILE_COLLAPSE_THRESHOLD_VH - 2, dragStartVh.current - deltaVh),
+      );
+
+      setMobileSidebarHeightVh(nextVh);
+    };
+
+    const handlePointerUp = () => {
+      setIsDragging(false);
+
+      if (mobileSidebarHeightVh <= MOBILE_COLLAPSE_THRESHOLD_VH) {
+        updateSidebarCollapsed(true);
+        return;
+      }
+
+      updateSidebarCollapsed(false);
+
+      const snappedVh = Math.min(
+        MOBILE_MAX_EXPANDED_VH,
+        Math.max(MOBILE_MIN_EXPANDED_VH, mobileSidebarHeightVh),
+      );
+      setMobileSidebarHeightVh(snappedVh);
+    };
+
+    window.addEventListener('pointermove', handlePointerMove);
+    window.addEventListener('pointerup', handlePointerUp);
+
+    return () => {
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerup', handlePointerUp);
+    };
+  }, [isDragging, mobileSidebarHeightVh]);
+
+  const sidebarStyle = isMobileViewport
+    ? sidebarCollapsed
+      ? { height: `${MOBILE_COLLAPSED_HEIGHT_PX}px`, maxHeight: `${MOBILE_COLLAPSED_HEIGHT_PX}px` }
+      : { height: `${mobileSidebarHeightVh}vh`, maxHeight: `${mobileSidebarHeightVh}vh` }
+    : undefined;
 
   // Check if a layer is locked by a priority layer
   const isLayerLocked = (layer: LayerConfig): boolean => {
@@ -182,12 +278,13 @@ const Sidebar: React.FC<SidebarProps> = ({
   return (
     <div
       className={`giga-maps-sidebar ${sidebarCollapsed ? 'sidebar-collapsed' : 'sidebar-expanded'}`}
+      style={sidebarStyle}
     >
       {/* Sidebar colapsado - Solo icono pequeño en esquina superior izquierda */}
       {sidebarCollapsed && (
         <button
           className="sidebar-collapsed-toggle"
-          onClick={() => setSidebarCollapsed(false)}
+          onClick={() => updateSidebarCollapsed(false)}
           title="Expandir sidebar"
         >
           <MdMenu size={16} />
@@ -197,6 +294,16 @@ const Sidebar: React.FC<SidebarProps> = ({
       {/* Sidebar expandido - Contenido completo */}
       {!sidebarCollapsed && (
         <div className="sidebar-expanded-content">
+          <div
+            className={`sidebar-drag-handle ${isDragging ? 'dragging' : ''}`}
+            onPointerDown={handleDragStart}
+            role="button"
+            tabIndex={0}
+            aria-label="Resize bottom menu"
+          >
+            <span className="sidebar-drag-handle-bar" />
+          </div>
+
           {/* Header con botón de cerrar */}
           <div className="sidebar-header">
             {/* Isotipos a la izquierda */}
@@ -212,7 +319,7 @@ const Sidebar: React.FC<SidebarProps> = ({
             </div>
             <button
               className="sidebar-close-button"
-              onClick={() => setSidebarCollapsed(true)}
+              onClick={() => updateSidebarCollapsed(true)}
               title="Colapsar sidebar"
             >
               ×
@@ -519,11 +626,11 @@ const Sidebar: React.FC<SidebarProps> = ({
 
           {/* Footer */}
           <div className="sidebar-footer">
-            <p className="filter-counter" style={{ fontSize: '0.9rem', fontWeight: '600', marginBottom: '8px' }}>
+            <p className="filter-counter" style={{ fontSize: '0.9rem', fontWeight: '600' }}>
               {activeLayers.filter((l) => l.visible).length} of {activeLayers.length} layers active
             </p>
-            <p className="sidebar-footer-text" style={{ fontSize: '0.75rem', marginBottom: '2px' }}>GIGA-UNICEF-ITU | MOAI</p>
-            <p className="sidebar-copyright" style={{ fontSize: '0.7rem', marginBottom: '2px' }}>
+            <p className="sidebar-footer-text" style={{ fontSize: '0.75rem' }}>GIGA-UNICEF-ITU | MOAI</p>
+            <p className="sidebar-copyright" style={{ fontSize: '0.7rem' }}>
               ©{' '}
               <a
                 href="https://moaianalytics.com"
