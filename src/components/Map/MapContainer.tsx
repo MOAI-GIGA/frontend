@@ -1555,13 +1555,13 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
 
         const connectivityConditions = [];
         if (connectivityFilters.connected) {
-          connectivityConditions.push(['==', ['get', 'connectivity_status'], 'connected']);
+          connectivityConditions.push(['==', ['get', 'connectivity'], 'Yes']);
         }
         if (connectivityFilters.notConnected) {
-          connectivityConditions.push(['==', ['get', 'connectivity_status'], 'not_connected']);
+          connectivityConditions.push(['==', ['get', 'connectivity'], 'No']);
         }
         if (connectivityFilters.unknown) {
-          connectivityConditions.push(['==', ['get', 'connectivity_status'], 'unknown']);
+          connectivityConditions.push(['==', ['get', 'connectivity'], 'Unknown']);
         }
 
         const electricityConditions = [];
@@ -1599,7 +1599,7 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
 
         // Hide all points when no conditions are selected
         if (connectivityConditions.length === 0 || electricityConditions.length === 0) {
-          map.current!.setFilter(layerId, ['==', ['get', 'connectivity_status'], 'none'] as any);
+          map.current!.setFilter(layerId, ['!=', ['get', 'connectivity'], 'placeholder'] as any);
         } else {
           const connectivityFilter: any =
             connectivityConditions.length === 1
@@ -1686,9 +1686,9 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
           if (map.current!.getLayer(coveredLayerId)) {
             if (connectivityConditions.length === 0 || electricityConditions.length === 0) {
               map.current!.setFilter(coveredLayerId, [
-                '==',
-                ['get', 'connectivity_status'],
-                'none',
+                '!=',
+                ['get', 'connectivity'],
+                'placeholder',
               ] as any);
             } else {
               const connectivityFilter: any =

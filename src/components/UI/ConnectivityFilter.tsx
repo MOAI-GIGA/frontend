@@ -50,10 +50,10 @@ const ConnectivityFilter: React.FC<FiltersComponentProps> = ({
 
     const counts = connectivityData.features.reduce(
       (acc: any, feature: any) => {
-        const status = feature.properties?.connectivity_status;
-        if (status === 'connected') acc.connected++;
-        else if (status === 'not_connected') acc.notConnected++;
-        else if (status === 'unknown') acc.unknown++;
+        const status = feature.properties?.connectivity;
+        if (status === 'Yes') acc.connected++;
+        else if (status === 'No') acc.notConnected++;
+        else if (status === 'Unknown' || status === null || status === undefined) acc.unknown++;
         acc.total++;
         return acc;
       },
@@ -127,11 +127,11 @@ const ConnectivityFilter: React.FC<FiltersComponentProps> = ({
 
     let count = 0;
     connectivityData.features.forEach((feature: any) => {
-      const connectivity = feature.properties?.connectivity_status;
+      const connectivity = feature.properties?.connectivity;
       const connectivityMatch =
-        (connected && connectivity === 'connected') ||
-        (notConnected && connectivity === 'not_connected') ||
-        (unknown && (connectivity === 'unknown' || !connectivity));
+        (connected && connectivity === 'Yes') ||
+        (notConnected && connectivity === 'No') ||
+        (unknown && (connectivity === 'Unknown' || connectivity === null || connectivity === undefined));
 
       if (!connectivityMatch) return;
 

@@ -1,15 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
-import type { SchoolsGeoJSON, UseGeoJSONReturn, ConnectivityStatus } from '../types';
-
-/** Assign a random connectivity status for demo purposes. */
-const getRandomConnectivityStatus = (): ConnectivityStatus => {
-  const statuses: ConnectivityStatus[] = ['connected', 'not_connected', 'unknown'];
-  return statuses[Math.floor(Math.random() * statuses.length)];
-};
+import type { SchoolsGeoJSON, UseGeoJSONReturn } from '../types';
 
 /**
  * Fetch and manage GeoJSON school data from a static URL.
- * Validates the FeatureCollection structure and injects simulated connectivity status.
+ * Validates the FeatureCollection structure.
  *
  * @param url - Public path to the GeoJSON file
  * @returns Loading state, parsed data, error message, and refetch callback
@@ -52,11 +46,6 @@ const useGeoJSON = (url: string): UseGeoJSONReturn => {
       if (!Array.isArray(geojsonData.features)) {
         throw new Error('Invalid GeoJSON: Features must be an array');
       }
-
-      // Inject simulated connectivity (demo only)
-      geojsonData.features.forEach((feature) => {
-        (feature.properties as any).connectivity_status = getRandomConnectivityStatus();
-      });
 
       setData(geojsonData);
     } catch (err) {

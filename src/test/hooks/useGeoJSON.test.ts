@@ -60,7 +60,7 @@ describe('useGeoJSON', () => {
     expect(result.current.error).toBeNull();
   });
 
-  it('injects connectivity_status into each feature', async () => {
+  it('loads valid GeoJSON data', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue({
       ok: true,
       headers: new Headers({ 'content-type': 'application/json' }),
@@ -71,8 +71,10 @@ describe('useGeoJSON', () => {
 
     await waitFor(() => expect(result.current.loading).toBe(false));
 
-    const status = result.current.data!.features[0].properties.connectivity_status;
-    expect(['connected', 'not_connected', 'unknown']).toContain(status);
+    // Verify data contains connectivity field from actual GeoJSON
+    const feature = result.current.data!.features[0];
+    expect(feature.properties.connectivity).toBeDefined();
+    expect(['Yes', 'No', 'Unknown']).toContain(feature.properties.connectivity);
   });
 
   it('handles HTTP errors', async () => {

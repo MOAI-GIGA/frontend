@@ -1,4 +1,4 @@
-export type ConnectivityStatus = 'connected' | 'not_connected' | 'unknown';
+export type ConnectivityStatus = 'Yes' | 'No' | 'Unknown';
 
 /** Raw GeoJSON properties from the school data files. */
 export interface SchoolProperties {
@@ -13,7 +13,7 @@ export interface SchoolProperties {
   heat_1: number | null;
   HeatIDX_school: number | null;
   HeatIDX_school_100: number | null;
-  connectivity_status: ConnectivityStatus;
+  connectivity_status?: ConnectivityStatus;
 }
 
 export interface SchoolFeature {
