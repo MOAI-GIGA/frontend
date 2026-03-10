@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import maplibregl from 'maplibre-gl';
 import { useGeoJSON } from '../../hooks';
-import { Sidebar, Slider, MapControls, ConnectivityFilter, LoaderModal } from '../UI';
+import { Sidebar, Slider, MapControls, ConnectivityFilter, LoaderModal, ConnectedSchoolsBanner } from '../UI';
 import { MdLogout } from 'react-icons/md';
 import type { LayerConfig } from '../../types';
 
@@ -405,6 +405,7 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '', onLogout, o
   const [towerKValue, setTowerKValue] = useState<50 | 200 | 400>(50);
 
   const [isLoadingPriority, setIsLoadingPriority] = useState(false);
+  const [showConnectedBanner, setShowConnectedBanner] = useState(false);
 
   // Dynamic GeoJSON paths based on selected priority weights
   const [priorityPath, setPriorityPath] = useState(
@@ -574,7 +575,7 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '', onLogout, o
     center: [35, -18], // Centered on Mozambique
     zoom: 6,
     minZoom: 2,
-    maxZoom: 14,
+    maxZoom: 12,
     attributionControl: false,
   };
 
@@ -642,6 +643,43 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '', onLogout, o
     console.log(`Total towers: ${towersOptimalData.features.length}`);
     return coveredSchoolIds;
   }, [priorityData, towersOptimalData]);
+
+  /** Check if both required priority layers are active simultaneously. */
+  const bothPriorityLayersActive = useMemo(() => {
+    const schoolActive = activeLayers.find((l) => l.id === 'priority-school-index' && l.visible);
+    const towerActive = activeLayers.find((l) => l.id === 'optimal-tower-network' && l.visible);
+    return !!(schoolActive && towerActive);
+  }, [activeLayers]);
+
+  /**
+   * Get connected schools count from the last feature of towersOptimalData.
+   * The last row is the final iteration of the greedy model and holds the
+   * cumulative covered_count (total schools reached by the tower network).
+   */
+  const connectedSchoolsCount = useMemo(() => {
+    if (!towersOptimalData?.features?.length) return 0;
+    const lastFeature = towersOptimalData.features[towersOptimalData.features.length - 1];
+    return (lastFeature as any)?.properties?.covered_count ?? 0;
+  }, [towersOptimalData]);
+
+  const connectedSchoolsScoringAverage = useMemo(() => {
+    if (!towersOptimalData?.features?.length) return 0;
+    const lastFeature = towersOptimalData.features[towersOptimalData.features.length - 1] as any;
+    const scoreSum = lastFeature?.properties?.covered_score_sum ?? 0;
+    const count = lastFeature?.properties?.covered_count ?? 0;
+    return count > 0 ? scoreSum / count : 0;
+  }, [towersOptimalData]);
+
+  /** Show connected-schools banner once loading ends and both layers are on. */
+  useEffect(() => {
+    if (!bothPriorityLayersActive || isLoadingPriority) {
+      setShowConnectedBanner(false);
+      return;
+    }
+    if (connectedSchoolsCount > 0) {
+      setShowConnectedBanner(true);
+    }
+  }, [bothPriorityLayersActive, isLoadingPriority, connectedSchoolsCount]);
 
   /** Toggle a single layer, enforcing parent-child and priority exclusivity rules. */
   const toggleLayer = (layerId: string) => {
@@ -1686,7 +1724,7 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '', onLogout, o
           if (map.current!.getLayer(coveredLayerId)) {
             // Use the same allFilterConditions array we built above
             const coveredFinalFilter = ['all', ...allFilterConditions];
-            map.current!.setFilter(coveredLayerId, coveredFinalFilter);
+            map.current!.setFilter(coveredLayerId, coveredFinalFilter as any);
           }
         }
       });
@@ -1802,6 +1840,13 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '', onLogout, o
         />
 
         <LoaderModal isVisible={isLoadingPriority} message="Loading priority data..." />
+
+        <ConnectedSchoolsBanner
+          count={connectedSchoolsCount}
+          scoringAverage={connectedSchoolsScoringAverage}
+          isVisible={showConnectedBanner}
+          onClose={() => setShowConnectedBanner(false)}
+        />
 
         {/* Loading Overlay */}
         {(isLoading || climateLoading || socialLoading || connectivityLoading) && (
