@@ -15,16 +15,8 @@ const LoaderModal: React.FC<LoaderModalProps> = ({ isVisible }) => {
           <div className="loader-track">
             <div className="loader-track-line" />
           </div>
-          <img
-            src="/img/isotipo_giga.png"
-            alt="GIGA"
-            className="loader-logo loader-logo-giga"
-          />
-          <img
-            src="/img/isotipo_moai.png"
-            alt="MOAI"
-            className="loader-logo loader-logo-moai"
-          />
+          <img src="/img/isotipo_giga.png" alt="GIGA" className="loader-logo loader-logo-giga" />
+          <img src="/img/isotipo_moai.png" alt="MOAI" className="loader-logo loader-logo-moai" />
         </div>
       </div>
     </div>

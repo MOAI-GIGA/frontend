@@ -52,7 +52,7 @@ function App() {
         user={user}
       />
       <div className={`app-content ${!isAuthenticated ? 'app-blurred' : ''}`}>
-        <MapContainer 
+        <MapContainer
           onLogout={() => setShowLogoutConfirm(true)}
           onShowInfo={() => setShowInfoModal(true)}
           user={user}

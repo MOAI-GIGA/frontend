@@ -30,7 +30,9 @@ const LogoutConfirmModal: React.FC<LogoutConfirmModalProps> = ({
         {/* Body */}
         <div className="logout-modal-body">
           <p className="logout-modal-text">
-            {user ? `Are you sure you want to logout, ${user}?` : 'Are you sure you want to logout?'}
+            {user
+              ? `Are you sure you want to logout, ${user}?`
+              : 'Are you sure you want to logout?'}
           </p>
           <p className="logout-modal-hint">
             You will need to sign in again to access the application.

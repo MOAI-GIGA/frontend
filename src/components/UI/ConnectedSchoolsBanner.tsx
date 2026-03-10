@@ -22,7 +22,8 @@ const ConnectedSchoolsBanner: React.FC<ConnectedSchoolsBannerProps> = ({
         <MdHome size={20} />
       </div>
       <span className="connected-schools-banner-text">
-        New <strong>{count}</strong> schools connected! &nbsp;·&nbsp; Average score: <strong>{(scoringAverage * 100).toFixed(0)}%</strong>
+        New <strong>{count}</strong> schools connected! &nbsp;·&nbsp; Average score:{' '}
+        <strong>{(scoringAverage * 100).toFixed(0)}%</strong>
       </span>
       <button
         className="connected-schools-banner-close"

@@ -16,24 +16,11 @@ import {
   MdWifi,
   MdMonetizationOn,
 } from 'react-icons/md';
-import {
-  IoAccessibility,
-} from 'react-icons/io5';
-import { 
-  FaEarthAfrica,
-  FaPeopleRoof,
-  FaRoad,
-  FaTemperatureHigh,
+import { IoAccessibility } from 'react-icons/io5';
+import { FaEarthAfrica, FaPeopleRoof, FaRoad, FaTemperatureHigh } from 'react-icons/fa6';
+import { FaWind } from 'react-icons/fa';
 
-} from "react-icons/fa6";
-import { 
-  FaWind
-} from "react-icons/fa";
-
-import { 
-  GiReceiveMoney,
-  GiHealthNormal ,
-} from "react-icons/gi";
+import { GiReceiveMoney, GiHealthNormal } from 'react-icons/gi';
 
 import PrioritySelector from './PrioritySelector';
 import KValueSelector from './KValueSelector';
@@ -248,9 +235,9 @@ const Sidebar: React.FC<SidebarProps> = ({
         FaWind: <FaWind className={iconClass} />,
         FaPeopleRoof: <FaPeopleRoof className={iconClass} />,
         FaRoad: <FaRoad className={iconClass} />,
-        FaTemperatureHigh : <FaTemperatureHigh className={iconClass} />,
+        FaTemperatureHigh: <FaTemperatureHigh className={iconClass} />,
         GiReceiveMoney: <GiReceiveMoney className={iconClass} />,
-        GiHealthNormal : <GiHealthNormal className={iconClass} />,
+        GiHealthNormal: <GiHealthNormal className={iconClass} />,
         MdRestaurant: <MdRestaurant className={iconClass} />,
         MdLocalHospital: <MdLocalHospital className={iconClass} />,
         MdElectricalServices: <MdElectricalServices className={iconClass} />,
@@ -459,7 +446,10 @@ const Sidebar: React.FC<SidebarProps> = ({
                             if (anyPriorityActive) {
                               if (layer.id === 'climate-index' && priorityLevels.climate === 5) {
                                 showChildPrioritySelector = true;
-                              } else if (layer.id === 'social-index' && priorityLevels.social === 5) {
+                              } else if (
+                                layer.id === 'social-index' &&
+                                priorityLevels.social === 5
+                              ) {
                                 showChildPrioritySelector = true;
                               } else if (
                                 layer.id === 'accessibility-index' &&
@@ -545,7 +535,9 @@ const Sidebar: React.FC<SidebarProps> = ({
                     onClick={() => handleLayerToggle(existingTowersLayer.id)}
                   >
                     {/* Icono de la capa */}
-                    <div className={`layer-icon-container ${existingTowersLayer.visible ? 'active' : ''}`}>
+                    <div
+                      className={`layer-icon-container ${existingTowersLayer.visible ? 'active' : ''}`}
+                    >
                       {getLayerIcon(existingTowersLayer)}
                     </div>
 
@@ -563,8 +555,12 @@ const Sidebar: React.FC<SidebarProps> = ({
                         onChange={() => {}} // Controlado por el div
                         className="toggle-input"
                       />
-                      <div className={`toggle-track ${existingTowersLayer.visible ? 'active' : 'inactive'}`}>
-                        <div className={`toggle-thumb ${existingTowersLayer.visible ? 'active' : 'inactive'}`} />
+                      <div
+                        className={`toggle-track ${existingTowersLayer.visible ? 'active' : 'inactive'}`}
+                      >
+                        <div
+                          className={`toggle-thumb ${existingTowersLayer.visible ? 'active' : 'inactive'}`}
+                        />
                       </div>
                     </div>
                   </div>
@@ -629,7 +625,9 @@ const Sidebar: React.FC<SidebarProps> = ({
             <p className="filter-counter" style={{ fontSize: '0.9rem', fontWeight: '600' }}>
               {activeLayers.filter((l) => l.visible).length} of {activeLayers.length} layers active
             </p>
-            <p className="sidebar-footer-text" style={{ fontSize: '0.75rem' }}>GIGA-UNICEF-ITU | MOAI</p>
+            <p className="sidebar-footer-text" style={{ fontSize: '0.75rem' }}>
+              GIGA-UNICEF-ITU | MOAI
+            </p>
             <p className="sidebar-copyright" style={{ fontSize: '0.7rem' }}>
               ©{' '}
               <a
@@ -656,8 +654,7 @@ const Sidebar: React.FC<SidebarProps> = ({
               >
                 OpenStreetMap contributors
               </a>{' '}
-              |{' '}
-              ©{' '}
+              | ©{' '}
               <a
                 href="https://carto.com/"
                 target="_blank"

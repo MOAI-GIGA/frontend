@@ -1,7 +1,14 @@
 import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import maplibregl from 'maplibre-gl';
 import { useGeoJSON } from '../../hooks';
-import { Sidebar, Slider, MapControls, ConnectivityFilter, LoaderModal, ConnectedSchoolsBanner } from '../UI';
+import {
+  Sidebar,
+  Slider,
+  MapControls,
+  ConnectivityFilter,
+  LoaderModal,
+  ConnectedSchoolsBanner,
+} from '../UI';
 import { MdLogout } from 'react-icons/md';
 import type { LayerConfig } from '../../types';
 
@@ -85,7 +92,7 @@ const AVAILABLE_TOWER_PRIORITY_FILES = [
   'K200_cli5_soc3_acc3_hea3_geo3_sho5_hyd3',
   'K200_cli5_soc3_acc3_hea3_geo5_sho3_hyd3',
   'K200_cli5_soc3_acc3_hea5_geo3_sho3_hyd3',
-  
+
   'K400_cli5_soc3_acc3_hea3_geo3_sho3_hyd5',
   'K400_cli5_soc3_acc3_hea3_geo3_sho5_hyd3',
   'K400_cli5_soc3_acc3_hea3_geo5_sho3_hyd3',
@@ -319,8 +326,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
         id: 'road-index',
         name: 'Road Accessibility Index',
         icon: 'FaRoad',
-        description:
-          'Road network connectivity',
+        description: 'Road network connectivity',
         color: '#047857',
         dataPath: '/data/schools_access_index.geojson',
         property: 'ROAD_IDX',
@@ -368,7 +374,12 @@ const flattenLayers = (layers: LayerConfig[]): LayerConfig[] => {
   return flattened;
 };
 
-const MapContainer: React.FC<MapContainerProps> = ({ className = '', onLogout, onShowInfo, user }) => {
+const MapContainer: React.FC<MapContainerProps> = ({
+  className = '',
+  onLogout,
+  onShowInfo,
+  user,
+}) => {
   const mapContainer = useRef<HTMLDivElement | null>(null);
   const map = useRef<maplibregl.Map | null>(null);
   const loadStartTime = useRef<number>(0);
@@ -561,11 +572,13 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '', onLogout, o
   // Get data from the currently visible school layer for filters
   const activeSchoolLayerData = useMemo(() => {
     const visibleSchoolLayer = activeLayers.find(
-      (layer) => layer.visible && layer.layer === 'school'
+      (layer) => layer.visible && layer.layer === 'school',
     );
     if (!visibleSchoolLayer) return priorityData; // Fallback
     const layerData = dataMap[visibleSchoolLayer.id] || priorityData;
-    console.log(`Active school layer: ${visibleSchoolLayer?.id}, using data with ${layerData?.features?.length || 0} features`);
+    console.log(
+      `Active school layer: ${visibleSchoolLayer?.id}, using data with ${layerData?.features?.length || 0} features`,
+    );
     return layerData;
   }, [activeLayers, priorityData, climateData, socialData, accessData]);
 
@@ -580,8 +593,7 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '', onLogout, o
   };
 
   // Debug logging for tower data loading
-  useEffect(() => {
-  }, [towersPriorityPath]);
+  useEffect(() => {}, [towersPriorityPath]);
 
   useEffect(() => {
     if (towersOptimalData) {
@@ -1059,7 +1071,7 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '', onLogout, o
         );
 
         setTowersPriorityPath(newTowersPath);
-        
+
         setTimeout(() => setIsLoadingPriority(false), 500);
       }, 100);
     },
@@ -1405,8 +1417,6 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '', onLogout, o
             const coveredSourceId = `${layerId}-covered-source`;
             const coveredLayerId = `${layerId}-covered`;
 
-            
-
             if (!map.current!.getSource(coveredSourceId)) {
               const colorExpression = getColorExpression(layer.property);
 
@@ -1452,7 +1462,6 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '', onLogout, o
                 },
                 layerId,
               ); // Insert just above the school layer
-
             }
           }
         }
@@ -1524,8 +1533,6 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '', onLogout, o
           // Show covered schools only when both school and tower layers are visible
           const towersLayer = activeLayers.find((l) => l.id === 'optimal-tower-network');
           const showCovered = layer.visible && towersLayer?.visible;
-
-          
 
           map.current!.setLayoutProperty(
             coveredLayerId,
@@ -1767,11 +1774,7 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '', onLogout, o
           <p className="mobile-global-header-subtitle">UNICEF Project Connect</p>
         </div>
         {onLogout && user && (
-          <button 
-            className="mobile-logout-button" 
-            onClick={onLogout}
-            title={`Sign out (${user})`}
-          >
+          <button className="mobile-logout-button" onClick={onLogout} title={`Sign out (${user})`}>
             <MdLogout size={16} />
           </button>
         )}
@@ -1797,9 +1800,11 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '', onLogout, o
 
       <div
         className={`map-container ${isSidebarCollapsed ? 'mobile-sidebar-collapsed' : ''} ${!isConnectivityFilterMinimized ? 'connectivity-expanded' : ''}`}
-        style={{
-          '--mobile-bottom-offset': isSidebarCollapsed ? '40px' : `${mobileSidebarHeightVh}vh`,
-        } as React.CSSProperties}
+        style={
+          {
+            '--mobile-bottom-offset': isSidebarCollapsed ? '40px' : `${mobileSidebarHeightVh}vh`,
+          } as React.CSSProperties
+        }
       >
         <div ref={mapContainer} className="map-canvas" />
 
