@@ -553,6 +553,17 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
     connectivity: connectivityData,
   };
 
+  // Get data from the currently visible school layer for filters
+  const activeSchoolLayerData = useMemo(() => {
+    const visibleSchoolLayer = activeLayers.find(
+      (layer) => layer.visible && layer.layer === 'school'
+    );
+    if (!visibleSchoolLayer) return priorityData; // Fallback
+    const layerData = dataMap[visibleSchoolLayer.id] || priorityData;
+    console.log(`Active school layer: ${visibleSchoolLayer?.id}, using data with ${layerData?.features?.length || 0} features`);
+    return layerData;
+  }, [activeLayers, priorityData, climateData, socialData, accessData]);
+
   // Map configuration
   const mapConfig: MapConfig = {
     style: mapStyles[currentMapStyle],
@@ -1551,7 +1562,7 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
   }, [sliderValue, activeLayers]);
   // Apply connectivity, electricity, and education filters to all school layers
   useEffect(() => {
-    if (!map.current || !connectivityData) return;
+    if (!map.current || !activeSchoolLayerData) return;
 
     activeLayers
       .filter((layer) => layer.visible && layer.layer === 'school')
@@ -1600,137 +1611,78 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
         const sliderFilter: any = [
           'all',
           ['has', layer.property],
-          ['>=', ['get', layer.property], sliderValue],
+          ['!=', ['get', layer.property], null],
+          ['>=', ['coalesce', ['get', layer.property], 0], sliderValue],
         ];
 
-        // Hide all points when no conditions are selected
-        if (connectivityConditions.length === 0 || electricityConditions.length === 0) {
-          map.current!.setFilter(layerId, ['!=', ['get', 'connectivity'], 'placeholder'] as any);
-        } else {
-          const connectivityFilter: any =
+        // Build final filter based on selected conditions
+        // If a category has no selections, we don't filter by it (show all for that dimension)
+        const allFilterConditions: any[] = [sliderFilter];
+
+        // Add connectivity filter only if at least one option is selected
+        if (connectivityConditions.length > 0) {
+          const connectivityFilter =
             connectivityConditions.length === 1
               ? connectivityConditions[0]
               : ['any', ...connectivityConditions];
+          allFilterConditions.push(connectivityFilter);
+        }
 
-          const electricityFilter: any =
+        // Add electricity filter only if at least one option is selected
+        if (electricityConditions.length > 0) {
+          const electricityFilter =
             electricityConditions.length === 1
               ? electricityConditions[0]
               : ['any', ...electricityConditions];
-
-          const educationFilter: any =
-            educationConditions.length === 0
-              ? null
-              : educationConditions.length === 1
-                ? educationConditions[0]
-                : ['any', ...educationConditions];
-
-          // Exclude covered schools from the circle layer when towers are visible
-          let finalFilter: any;
-          if (layer.id === 'priority-school-index') {
-            const towersLayer = activeLayers.find((l) => l.id === 'optimal-tower-network');
-            const shouldHideCovered = towersLayer?.visible && calculateCoveredSchools.size > 0;
-
-            if (shouldHideCovered) {
-              const coveredIds = Array.from(calculateCoveredSchools);
-              const notCoveredCondition: any = [
-                '!',
-                ['in', ['get', 'school_id_giga'], ['literal', coveredIds]],
-              ];
-
-              if (educationFilter) {
-                finalFilter = [
-                  'all',
-                  sliderFilter,
-                  connectivityFilter,
-                  electricityFilter,
-                  educationFilter,
-                  notCoveredCondition,
-                ];
-              } else {
-                finalFilter = [
-                  'all',
-                  sliderFilter,
-                  connectivityFilter,
-                  electricityFilter,
-                  notCoveredCondition,
-                ];
-              }
-              console.log(`Applied filter hiding ${coveredIds.length} covered schools`);
-            } else {
-              if (educationFilter) {
-                finalFilter = [
-                  'all',
-                  sliderFilter,
-                  connectivityFilter,
-                  electricityFilter,
-                  educationFilter,
-                ];
-              } else {
-                finalFilter = ['all', sliderFilter, connectivityFilter, electricityFilter];
-              }
-            }
-          } else {
-            if (educationFilter) {
-              finalFilter = [
-                'all',
-                sliderFilter,
-                connectivityFilter,
-                electricityFilter,
-                educationFilter,
-              ];
-            } else {
-              finalFilter = ['all', sliderFilter, connectivityFilter, electricityFilter];
-            }
-          }
-
-          map.current!.setFilter(layerId, finalFilter as any);
+          allFilterConditions.push(electricityFilter);
         }
+
+        // Add education filter only if at least one option is selected
+        if (educationConditions.length > 0) {
+          const educationFilter =
+            educationConditions.length === 1
+              ? educationConditions[0]
+              : ['any', ...educationConditions];
+          allFilterConditions.push(educationFilter);
+        }
+
+        console.log(`Applying filters to ${layer.id}:`, {
+          connectivitySelected: connectivityConditions.length,
+          electricitySelected: electricityConditions.length,
+          educationSelected: educationConditions.length,
+          totalConditions: allFilterConditions.length,
+        });
+
+        // Exclude covered schools from the circle layer when towers are visible
+        let finalFilter: any;
+        if (layer.id === 'priority-school-index') {
+          const towersLayer = activeLayers.find((l) => l.id === 'optimal-tower-network');
+          const shouldHideCovered = towersLayer?.visible && calculateCoveredSchools.size > 0;
+
+          if (shouldHideCovered) {
+            const coveredIds = Array.from(calculateCoveredSchools);
+            const notCoveredCondition: any = [
+              '!',
+              ['in', ['get', 'school_id_giga'], ['literal', coveredIds]],
+            ];
+            finalFilter = ['all', ...allFilterConditions, notCoveredCondition];
+            console.log(`Applied filter hiding ${coveredIds.length} covered schools`);
+          } else {
+            finalFilter = ['all', ...allFilterConditions];
+          }
+        } else {
+          finalFilter = ['all', ...allFilterConditions];
+        }
+
+        map.current!.setFilter(layerId, finalFilter);
 
         // Apply the same filters to the covered-schools layer
         if (layer.id === 'priority-school-index') {
           const coveredLayerId = `${layerId}-covered`;
           if (map.current!.getLayer(coveredLayerId)) {
-            if (connectivityConditions.length === 0 || electricityConditions.length === 0) {
-              map.current!.setFilter(coveredLayerId, [
-                '!=',
-                ['get', 'connectivity'],
-                'placeholder',
-              ] as any);
-            } else {
-              const connectivityFilter: any =
-                connectivityConditions.length === 1
-                  ? connectivityConditions[0]
-                  : ['any', ...connectivityConditions];
-
-              const electricityFilter: any =
-                electricityConditions.length === 1
-                  ? electricityConditions[0]
-                  : ['any', ...electricityConditions];
-
-              const educationFilter: any =
-                educationConditions.length === 0
-                  ? null
-                  : educationConditions.length === 1
-                    ? educationConditions[0]
-                    : ['any', ...educationConditions];
-
-              if (educationFilter) {
-                map.current!.setFilter(coveredLayerId, [
-                  'all',
-                  sliderFilter,
-                  connectivityFilter,
-                  electricityFilter,
-                  educationFilter,
-                ] as any);
-              } else {
-                map.current!.setFilter(coveredLayerId, [
-                  'all',
-                  sliderFilter,
-                  connectivityFilter,
-                  electricityFilter,
-                ] as any);
-              }
-            }
+            // Use the same allFilterConditions array we built above
+            const coveredFinalFilter = ['all', ...allFilterConditions];
+            map.current!.setFilter(coveredLayerId, coveredFinalFilter);
           }
         }
       });
@@ -1746,7 +1698,7 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
     educationFilters,
     activeLayers,
     sliderValue,
-    connectivityData,
+    activeSchoolLayerData,
     calculateCoveredSchools,
   ]);
 
@@ -1830,7 +1782,7 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
           onChange={handleConnectivityChange}
           onElectricityChange={handleElectricityChange}
           onEducationChange={handleEducationChange}
-          connectivityData={connectivityData}
+          connectivityData={activeSchoolLayerData}
           isMinimized={isConnectivityFilterMinimized}
           onToggleMinimized={setIsConnectivityFilterMinimized}
         />

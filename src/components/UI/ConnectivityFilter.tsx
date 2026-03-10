@@ -52,6 +52,17 @@ const ConnectivityFilter: React.FC<FiltersComponentProps> = ({
       return { connected: 0, notConnected: 0, unknown: 0, total: 0 };
     }
 
+    // Debug: Log first feature to verify fields exist
+    if (connectivityData.features.length > 0) {
+      const sample = connectivityData.features[0].properties;
+      console.log('ConnectivityFilter data sample:', {
+        hasConnectivity: 'connectivity' in sample,
+        hasElectricity: 'electricity_availability' in sample,
+        hasEducation: 'education_level' in sample,
+        sample: sample,
+      });
+    }
+
     const counts = connectivityData.features.reduce(
       (acc: any, feature: any) => {
         const status = feature.properties?.connectivity;
@@ -130,31 +141,73 @@ const ConnectivityFilter: React.FC<FiltersComponentProps> = ({
     }
 
     let count = 0;
+    let debugSample: any = null;
+
+    // Check if any filters are active in each category
+    const hasConnectivityFilter = connected || notConnected || unknown;
+    const hasElectricityFilter = electricityConnected || electricityNotConnected || electricityUnknown;
+    const hasEducationFilter = Object.values(educationLevel).some((v) => v);
+
     connectivityData.features.forEach((feature: any) => {
-      const connectivity = feature.properties?.connectivity;
-      const connectivityMatch =
-        (connected && connectivity === 'Yes') ||
-        (notConnected && connectivity === 'No') ||
-        (unknown && (connectivity === 'Unknown' || connectivity === null || connectivity === undefined));
+      // Connectivity filter: if no options selected, accept all; otherwise apply filter
+      let connectivityMatch = true;
+      if (hasConnectivityFilter) {
+        const connectivity = feature.properties?.connectivity;
+        connectivityMatch =
+          (connected && connectivity === 'Yes') ||
+          (notConnected && connectivity === 'No') ||
+          (unknown && (connectivity === 'Unknown' || connectivity === null || connectivity === undefined));
+      }
 
       if (!connectivityMatch) return;
 
-      const electricity = feature.properties?.electricity_availability;
-      const electricityMatch =
-        (electricityConnected && electricity === 'Yes') ||
-        (electricityNotConnected && electricity === 'No') ||
-        (electricityUnknown && (!electricity || electricity === null));
+      // Electricity filter: if no options selected, accept all; otherwise apply filter
+      let electricityMatch = true;
+      if (hasElectricityFilter) {
+        const electricity = feature.properties?.electricity_availability;
+        electricityMatch =
+          (electricityConnected && electricity === 'Yes') ||
+          (electricityNotConnected && electricity === 'No') ||
+          (electricityUnknown && (!electricity || electricity === null));
+      }
 
       if (!electricityMatch) return;
 
-      const level = feature.properties?.education_level;
-      const educationMatch = Object.keys(educationLevel).some(
-        (key) => educationLevel[key] && level === key,
-      );
+      // Education filter: if no options selected, accept all; otherwise apply filter
+      let educationMatch = true;
+      if (hasEducationFilter) {
+        const level = feature.properties?.education_level;
+        educationMatch = Object.keys(educationLevel).some(
+          (key) => educationLevel[key] && level === key,
+        );
+      }
 
-      if (!educationMatch && Object.values(educationLevel).some((v) => v)) return;
+      if (!educationMatch) return;
 
       count++;
+      if (!debugSample) {
+        debugSample = {
+          connectivity: feature.properties?.connectivity,
+          electricity: feature.properties?.electricity_availability,
+          level: feature.properties?.education_level,
+        };
+      }
+    });
+
+    console.log('Filtered count:', {
+      total: connectivityData.features.length,
+      filtered: count,
+      filtersActive: {
+        connectivity: hasConnectivityFilter,
+        electricity: hasElectricityFilter,
+        education: hasEducationFilter,
+      },
+      filters: {
+        connectivity: { connected, notConnected, unknown },
+        electricity: { electricityConnected, electricityNotConnected, electricityUnknown },
+        education: educationLevel,
+      },
+      sampleMatch: debugSample,
     });
 
     return count;
