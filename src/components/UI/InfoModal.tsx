@@ -46,7 +46,8 @@ const InfoModal: React.FC<InfoModalProps> = ({ isOpen, onClose }) => {
               </li>
             </ul>
             <p className="info-text info-hint">
-              Toggle these layers to visualize priority areas. Modify layer weights to customize the priority calculation based on your focus areas.
+              Toggle these layers to visualize priority areas. Modify layer weights to customize the
+              priority calculation based on your focus areas.
             </p>
           </section>
 
@@ -105,7 +106,9 @@ const InfoModal: React.FC<InfoModalProps> = ({ isOpen, onClose }) => {
               <h3 className="info-section-title">How to Use</h3>
             </div>
             <ol className="info-list">
-              <li>Start by enabling a <strong>Priority Layer</strong> from the sidebar menu.</li>
+              <li>
+                Start by enabling a <strong>Priority Layer</strong> from the sidebar menu.
+              </li>
               <li>
                 Adjust layer weights (3 or 5) to customize the priority calculation based on your
                 focus areas.
@@ -119,9 +122,7 @@ const InfoModal: React.FC<InfoModalProps> = ({ isOpen, onClose }) => {
               <li>
                 Click on map markers to view detailed information about schools or tower locations.
               </li>
-              <li>
-                For Optimal Tower Network, select K=50 or K=200 to adjust cluster density.
-              </li>
+              <li>For Optimal Tower Network, select K=50 or K=200 to adjust cluster density.</li>
             </ol>
           </section>
 
@@ -132,6 +133,9 @@ const InfoModal: React.FC<InfoModalProps> = ({ isOpen, onClose }) => {
             <p className="info-text-small">
               Data visualization for school connectivity prioritization and infrastructure planning.
             </p>
+            <button className="info-modal-ok-button" onClick={onClose}>
+              Ok
+            </button>
           </section>
         </div>
       </div>

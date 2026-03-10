@@ -1,4 +1,4 @@
-# GIGA Maps — School Connectivity Visualization
+# MOAI | GIGA - Mozambique  — School Connectivity Visualization
 
 > Geospatial intelligence platform for mapping school connectivity and optimal tower network expansion in Mozambique.
 
@@ -25,7 +25,7 @@
 
 ## Overview
 
-GIGA Maps enables decision-makers to visualize and prioritize school connectivity investments by rendering multi-dimensional geospatial indices — climate risk, social vulnerability, infrastructure access — on an interactive WebGL map. The platform calculates optimal tower placement using configurable priority weights and K-value coverage radii (50 km / 200 km).
+MOAI | GIGA - Mozambique enables decision-makers to visualize and prioritize school connectivity investments by rendering multi-dimensional geospatial indices — climate risk, social vulnerability, infrastructure access — on an interactive WebGL map. The platform calculates optimal tower placement using configurable priority weights and K-value coverage radii (50 km / 200 km).
 
 ---
 
