@@ -1,5 +1,5 @@
 import React from 'react';
-import { MdHome, MdClose } from 'react-icons/md';
+import { MdClose } from 'react-icons/md';
 
 interface ConnectedSchoolsBannerProps {
   count: number;
@@ -19,7 +19,17 @@ const ConnectedSchoolsBanner: React.FC<ConnectedSchoolsBannerProps> = ({
   return (
     <div className="connected-schools-banner">
       <div className="connected-schools-banner-icon">
-        <MdHome size={20} />
+        <img
+          src="/icons/house.svg"
+          alt="Schools"
+          style={{
+            width: '20px',
+            height: '20px',
+            /* Este filtro exacto convierte el color negro a #2563eb */
+            filter:
+              'invert(34%) sepia(82%) saturate(3475%) hue-rotate(210deg) brightness(96%) contrast(95%)',
+          }}
+        />
       </div>
       <span className="connected-schools-banner-text">
         New <strong>{count}</strong> schools connected! &nbsp;·&nbsp; Average score:{' '}
