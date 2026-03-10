@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { MapContainer } from './components/Map';
-import { LoginModal, InfoModal } from './components/UI';
+import { LoginModal, InfoModal, LogoutConfirmModal } from './components/UI';
 import { MdInfo } from 'react-icons/md';
 
 /** Restore persisted auth session from localStorage. */
@@ -16,6 +16,7 @@ function App() {
   const [showLogin, setShowLogin] = useState(!initial);
   const [user, setUser] = useState<string | null>(initial?.user ?? null);
   const [showInfoModal, setShowInfoModal] = useState(false);
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
   const handleLogin = (username: string) => {
     localStorage.setItem('giga-auth', 'true');
@@ -35,12 +36,27 @@ function App() {
     setShowLogin(true);
   };
 
+  const handleLogoutConfirm = () => {
+    handleLogout();
+    setShowLogoutConfirm(false);
+  };
+
   return (
     <div className="App">
       <LoginModal isOpen={showLogin} onLogin={handleLogin} onClose={handleLogout} />
       <InfoModal isOpen={showInfoModal} onClose={() => setShowInfoModal(false)} />
+      <LogoutConfirmModal
+        isOpen={showLogoutConfirm}
+        onConfirm={handleLogoutConfirm}
+        onCancel={() => setShowLogoutConfirm(false)}
+        user={user}
+      />
       <div className={`app-content ${!isAuthenticated ? 'app-blurred' : ''}`}>
-        <MapContainer />
+        <MapContainer 
+          onLogout={() => setShowLogoutConfirm(true)}
+          onShowInfo={() => setShowInfoModal(true)}
+          user={user}
+        />
       </div>
       {isAuthenticated && (
         <div className="admin-header">

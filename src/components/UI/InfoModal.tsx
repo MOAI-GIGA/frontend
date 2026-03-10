@@ -132,6 +132,9 @@ const InfoModal: React.FC<InfoModalProps> = ({ isOpen, onClose }) => {
             <p className="info-text-small">
               Data visualization for school connectivity prioritization and infrastructure planning.
             </p>
+            <button className="info-modal-ok-button" onClick={onClose}>
+              Ok
+            </button>
           </section>
         </div>
       </div>

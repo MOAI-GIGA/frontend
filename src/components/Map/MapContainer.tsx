@@ -2,11 +2,15 @@ import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react'
 import maplibregl from 'maplibre-gl';
 import { useGeoJSON } from '../../hooks';
 import { Sidebar, Slider, MapControls, ConnectivityFilter, LoaderModal } from '../UI';
+import { MdLogout } from 'react-icons/md';
 import type { LayerConfig } from '../../types';
 
 // Types for map configuration
 interface MapContainerProps {
   className?: string;
+  onLogout?: () => void;
+  onShowInfo?: () => void;
+  user?: string | null;
 }
 
 interface MapConfig {
@@ -364,7 +368,7 @@ const flattenLayers = (layers: LayerConfig[]): LayerConfig[] => {
   return flattened;
 };
 
-const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
+const MapContainer: React.FC<MapContainerProps> = ({ className = '', onLogout, onShowInfo, user }) => {
   const mapContainer = useRef<HTMLDivElement | null>(null);
   const map = useRef<maplibregl.Map | null>(null);
   const loadStartTime = useRef<number>(0);
@@ -1724,6 +1728,15 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
           <h2 className="mobile-global-header-title">GIGA ITU</h2>
           <p className="mobile-global-header-subtitle">UNICEF Project Connect</p>
         </div>
+        {onLogout && user && (
+          <button 
+            className="mobile-logout-button" 
+            onClick={onLogout}
+            title={`Sign out (${user})`}
+          >
+            <MdLogout size={16} />
+          </button>
+        )}
       </div>
 
       {/* Sidebar - Fixed Left Panel */}
@@ -1758,6 +1771,7 @@ const MapContainer: React.FC<MapContainerProps> = ({ className = '' }) => {
           onFitBounds={handleFitBounds}
           onToggleStyle={handleToggleStyle}
           onToggleConnectivityFilter={() => setIsConnectivityFilterMinimized(false)}
+          onShowInfo={onShowInfo}
           showConnectivityFilterButton={isConnectivityFilterMinimized}
         />
 
