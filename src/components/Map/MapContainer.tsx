@@ -48,63 +48,52 @@ const getColorExpression = (property: string) => {
   ];
 };
 
-// Available priority file combinations
+// Available priority file combinations (1=Low, 2=Medium, 3=High; `-` separator)
 const AVAILABLE_PRIORITY_FILES = [
-  // Base combination (no sub-index children)
-  'cli3_soc3_acc3',
-  'cli3_soc3_acc5',
-  'cli3_soc5_acc3',
-  'cli5_soc3_acc3',
-  // Extended combinations (parent weight = 5, sub-indices at default 3)
-  'cli3_soc3_acc5_hea3_pow3_roa3', // access=5
-  'cli3_soc5_acc3_pov3_nut3', // social=5
-  'cli5_soc3_acc3_hea3_geo3_sho3_hyd3', // climate=5
+  // Base combination — all Medium
+  'cli2-soc2-acc2',
+  // One parent at High (3), rest Medium (2) — children at default 2
+  'cli2-soc2-acc3-hea2-pow2-roa2', // access=High
+  'cli2-soc3-acc2-pov2-nut2', // social=High
+  'cli3-soc2-acc2-ext2-geo2-sho2-hyd2', // climate=High (all children default)
+  // Climate=High with one child at High
+  'cli3-soc2-acc2-ext2-geo2-sho2-hyd3',
+  'cli3-soc2-acc2-ext2-geo2-sho3-hyd2',
+  'cli3-soc2-acc2-ext2-geo3-sho2-hyd2',
+  'cli3-soc2-acc2-ext3-geo2-sho2-hyd2',
 ];
 
-// Available tower file combinations (K50, K200, and K400 variants)
+// Available tower file combinations (K50, K200, K400 × same weight combos)
 const AVAILABLE_TOWER_PRIORITY_FILES = [
-  'K50_cli3_soc3_acc3',
-  'K50_cli3_soc3_acc5',
-  'K50_cli3_soc5_acc3',
-  'K50_cli5_soc3_acc3',
-
-  'K200_cli3_soc3_acc3',
-  'K200_cli3_soc3_acc5',
-  'K200_cli3_soc5_acc3',
-  'K200_cli5_soc3_acc3',
-
-  'K400_cli3_soc3_acc3',
-  'K400_cli3_soc3_acc5',
-  'K400_cli3_soc5_acc3',
-  'K400_cli5_soc3_acc3',
-  // Extended combinations (climate weight = 5)
-  // Base combination (all child priorities = 3)
-  'K50_cli5_soc3_acc3_hea3_geo3_sho3_hyd3',
-  'K200_cli5_soc3_acc3_hea3_geo3_sho3_hyd3',
-  'K400_cli5_soc3_acc3_hea3_geo3_sho3_hyd3',
-  // Variants with one child priority = 5
-  'K50_cli5_soc3_acc3_hea3_geo3_sho3_hyd5',
-  'K50_cli5_soc3_acc3_hea3_geo3_sho5_hyd3',
-  'K50_cli5_soc3_acc3_hea3_geo5_sho3_hyd3',
-  'K50_cli5_soc3_acc3_hea5_geo3_sho3_hyd3',
-
-  'K200_cli5_soc3_acc3_hea3_geo3_sho3_hyd5',
-  'K200_cli5_soc3_acc3_hea3_geo3_sho5_hyd3',
-  'K200_cli5_soc3_acc3_hea3_geo5_sho3_hyd3',
-  'K200_cli5_soc3_acc3_hea5_geo3_sho3_hyd3',
-
-  'K400_cli5_soc3_acc3_hea3_geo3_sho3_hyd5',
-  'K400_cli5_soc3_acc3_hea3_geo3_sho5_hyd3',
-  'K400_cli5_soc3_acc3_hea3_geo5_sho3_hyd3',
-  'K400_cli5_soc3_acc3_hea5_geo3_sho3_hyd3',
-  // Extended combinations (social weight = 5)
-  'K50_cli3_soc5_acc3_pov3_nut3',
-  'K200_cli3_soc5_acc3_pov3_nut3',
-  'K400_cli3_soc5_acc3_pov3_nut3',
-  // Extended combinations (access weight = 5)
-  'K50_cli3_soc3_acc5_hea3_pow3_roa3',
-  'K200_cli3_soc3_acc5_hea3_pow3_roa3',
-  'K400_cli3_soc3_acc5_hea3_pow3_roa3',
+  // All Medium
+  'K50_cli2-soc2-acc2',
+  'K200_cli2-soc2-acc2',
+  'K400_cli2-soc2-acc2',
+  // Access=High
+  'K50_cli2-soc2-acc3-hea2-pow2-roa2',
+  'K200_cli2-soc2-acc3-hea2-pow2-roa2',
+  'K400_cli2-soc2-acc3-hea2-pow2-roa2',
+  // Social=High
+  'K50_cli2-soc3-acc2-pov2-nut2',
+  'K200_cli2-soc3-acc2-pov2-nut2',
+  'K400_cli2-soc3-acc2-pov2-nut2',
+  // Climate=High — all children default
+  'K50_cli3-soc2-acc2-ext2-geo2-sho2-hyd2',
+  'K200_cli3-soc2-acc2-ext2-geo2-sho2-hyd2',
+  'K400_cli3-soc2-acc2-ext2-geo2-sho2-hyd2',
+  // Climate=High — one child at High
+  'K50_cli3-soc2-acc2-ext2-geo2-sho2-hyd3',
+  'K50_cli3-soc2-acc2-ext2-geo2-sho3-hyd2',
+  'K50_cli3-soc2-acc2-ext2-geo3-sho2-hyd2',
+  'K50_cli3-soc2-acc2-ext3-geo2-sho2-hyd2',
+  'K200_cli3-soc2-acc2-ext2-geo2-sho2-hyd3',
+  'K200_cli3-soc2-acc2-ext2-geo2-sho3-hyd2',
+  'K200_cli3-soc2-acc2-ext2-geo3-sho2-hyd2',
+  'K200_cli3-soc2-acc2-ext3-geo2-sho2-hyd2',
+  'K400_cli3-soc2-acc2-ext2-geo2-sho2-hyd3',
+  'K400_cli3-soc2-acc2-ext2-geo2-sho3-hyd2',
+  'K400_cli3-soc2-acc2-ext2-geo3-sho2-hyd2',
+  'K400_cli3-soc2-acc2-ext3-geo2-sho2-hyd2',
 ];
 
 // Layer definitions
@@ -114,7 +103,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
     name: 'Priority School Index',
     description: 'Integrated priority index for schools',
     color: '#72311D',
-    dataPath: '/data/priority_school/schools_priority_index_cli3_soc3_acc3.geojson',
+    dataPath: '/data/priority_school/schools_priority_index_cli2-soc2-acc2.geojson',
     property: 'PRIORITY_IDX',
     visible: false,
     minValue: 0,
@@ -150,7 +139,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
     maxValue: 100,
     group: 'other',
     layer: 'school',
-    priorityLevel: 3,
+    priorityLevel: 2,
     children: [
       {
         id: 'heat-index',
@@ -165,9 +154,9 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
         maxValue: 100,
         group: 'other',
         layer: 'school',
-        priorityLevel: 3,
+        priorityLevel: 2,
         parentId: 'climate-index',
-        abbreviation: 'hea',
+        abbreviation: 'ext',
       },
       {
         id: 'geo-index',
@@ -182,7 +171,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
         maxValue: 100,
         group: 'other',
         layer: 'school',
-        priorityLevel: 3,
+        priorityLevel: 2,
         parentId: 'climate-index',
         abbreviation: 'geo',
       },
@@ -199,7 +188,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
         maxValue: 100,
         group: 'other',
         layer: 'school',
-        priorityLevel: 3,
+        priorityLevel: 2,
         parentId: 'climate-index',
         abbreviation: 'sho',
       },
@@ -216,7 +205,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
         maxValue: 100,
         group: 'other',
         layer: 'school',
-        priorityLevel: 3,
+        priorityLevel: 2,
         parentId: 'climate-index',
         abbreviation: 'hyd',
       },
@@ -235,7 +224,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
     maxValue: 100,
     group: 'other',
     layer: 'school',
-    priorityLevel: 3,
+    priorityLevel: 2,
     children: [
       {
         id: 'poverty-index',
@@ -250,7 +239,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
         maxValue: 100,
         group: 'other',
         layer: 'school',
-        priorityLevel: 3,
+        priorityLevel: 2,
         parentId: 'social-index',
         abbreviation: 'pov',
       },
@@ -267,7 +256,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
         maxValue: 100,
         group: 'other',
         layer: 'school',
-        priorityLevel: 3,
+        priorityLevel: 2,
         parentId: 'social-index',
         abbreviation: 'nut',
       },
@@ -286,7 +275,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
     maxValue: 100,
     group: 'other',
     layer: 'school',
-    priorityLevel: 3,
+    priorityLevel: 2,
     children: [
       {
         id: 'health-index',
@@ -301,7 +290,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
         maxValue: 100,
         group: 'other',
         layer: 'school',
-        priorityLevel: 3,
+        priorityLevel: 2,
         parentId: 'accessibility-index',
         abbreviation: 'hea',
       },
@@ -318,7 +307,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
         maxValue: 100,
         group: 'other',
         layer: 'school',
-        priorityLevel: 3,
+        priorityLevel: 2,
         parentId: 'accessibility-index',
         abbreviation: 'pow',
       },
@@ -335,7 +324,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
         maxValue: 100,
         group: 'other',
         layer: 'school',
-        priorityLevel: 3,
+        priorityLevel: 2,
         parentId: 'accessibility-index',
         abbreviation: 'roa',
       },
@@ -395,22 +384,22 @@ const MapContainer: React.FC<MapContainerProps> = ({
   const [sliderValue, setSliderValue] = useState<number>(0);
 
   const [priorityLevels, setPriorityLevels] = useState({
-    climate: 3,
-    social: 3,
-    access: 3,
+    climate: 2,
+    social: 2,
+    access: 2,
   });
 
-  // Sub-index weights, active only when parent priority = 5
+  // Sub-index weights, active only when parent priority = 3 (High)
   const [childPriorities, setChildPriorities] = useState({
-    heat: 3,
-    geo: 3,
-    shocks: 3,
-    hydro: 3,
-    poverty: 3,
-    nutritional: 3,
-    health: 3,
-    power: 3,
-    road: 3,
+    heat: 2,
+    geo: 2,
+    shocks: 2,
+    hydro: 2,
+    poverty: 2,
+    nutritional: 2,
+    health: 2,
+    power: 2,
+    road: 2,
   });
 
   const [towerKValue, setTowerKValue] = useState<50 | 200 | 400>(50);
@@ -420,10 +409,10 @@ const MapContainer: React.FC<MapContainerProps> = ({
 
   // Dynamic GeoJSON paths based on selected priority weights
   const [priorityPath, setPriorityPath] = useState(
-    '/data/priority_school/schools_priority_index_cli3_soc3_acc3.geojson',
+    '/data/priority_school/schools_priority_index_cli2-soc2-acc2.geojson',
   );
   const [towersPriorityPath, setTowersPriorityPath] = useState(
-    '/data/priority_tower/optimal_towers_K50_cli3_soc3_acc3_EPSG4326.geojson',
+    '/data/priority_tower/optimal_towers_K50_cli2-soc2-acc2_EPSG4326.geojson',
   );
 
   const [connectivityFilters, setConnectivityFilters] = useState({
@@ -469,7 +458,7 @@ const MapContainer: React.FC<MapContainerProps> = ({
     data: connectivityData,
     loading: connectivityLoading,
     error: connectivityError,
-  } = useGeoJSON('/data/priority_school/schools_priority_index_cli3_soc3_acc3.geojson');
+  } = useGeoJSON('/data/priority_school/schools_priority_index_cli2-soc2-acc2.geojson');
 
   const { data: priorityData } = useGeoJSON(priorityPath);
 
@@ -499,49 +488,41 @@ const MapContainer: React.FC<MapContainerProps> = ({
         road?: number;
       },
     ) => {
+      // Build weight combination string using `-` separator between axes
+      const buildCombination = (prefix?: string) => {
+        let parts = `cli${climate}-soc${social}-acc${access}`;
+
+        // Append sub-index weights when a parent axis reaches level 3 (High)
+        if (climate === 3 && childPriorities) {
+          parts += `-ext${childPriorities.heat || 2}-geo${childPriorities.geo || 2}-sho${childPriorities.shocks || 2}-hyd${childPriorities.hydro || 2}`;
+        }
+        if (social === 3 && childPriorities) {
+          parts += `-pov${childPriorities.poverty || 2}-nut${childPriorities.nutritional || 2}`;
+        }
+        if (access === 3 && childPriorities) {
+          parts += `-hea${childPriorities.health || 2}-pow${childPriorities.power || 2}-roa${childPriorities.road || 2}`;
+        }
+
+        return prefix ? `${prefix}_${parts}` : parts;
+      };
+
       if (type === 'schools') {
-        let combination = `cli${climate}_soc${social}_acc${access}`;
+        const combination = buildCombination();
 
-        // Append sub-index weights when a parent axis reaches level 5
-        if (climate === 5 && childPriorities) {
-          combination += `_hea${childPriorities.heat || 3}_geo${childPriorities.geo || 3}_sho${childPriorities.shocks || 3}_hyd${childPriorities.hydro || 3}`;
-        }
-        if (social === 5 && childPriorities) {
-          combination += `_pov${childPriorities.poverty || 3}_nut${childPriorities.nutritional || 3}`;
-        }
-        if (access === 5 && childPriorities) {
-          combination += `_hea${childPriorities.health || 3}_pow${childPriorities.power || 3}_roa${childPriorities.road || 3}`;
-        }
-
-        // Fall back to default if the generated combination does not exist
         if (AVAILABLE_PRIORITY_FILES.includes(combination)) {
           return `/data/priority_school/schools_priority_index_${combination}.geojson`;
         } else {
           console.warn(`Priority combination ${combination} not available, using default`);
-          return '/data/priority_school/schools_priority_index_cli3_soc3_acc3.geojson';
+          return '/data/priority_school/schools_priority_index_cli2-soc2-acc2.geojson';
         }
       } else {
-        // Tower path: include the K-value prefix
-        let combination = `K${kValue}_cli${climate}_soc${social}_acc${access}`;
-
-        // Append sub-index weights when a parent axis reaches level 5
-        if (climate === 5 && childPriorities) {
-          combination += `_hea${childPriorities.heat || 3}_geo${childPriorities.geo || 3}_sho${childPriorities.shocks || 3}_hyd${childPriorities.hydro || 3}`;
-        }
-        if (social === 5 && childPriorities) {
-          combination += `_pov${childPriorities.poverty || 3}_nut${childPriorities.nutritional || 3}`;
-        }
-        if (access === 5 && childPriorities) {
-          combination += `_hea${childPriorities.health || 3}_pow${childPriorities.power || 3}_roa${childPriorities.road || 3}`;
-        }
+        const combination = buildCombination(`K${kValue}`);
 
         if (AVAILABLE_TOWER_PRIORITY_FILES.includes(combination)) {
-          const path = `/data/priority_tower/optimal_towers_${combination}_EPSG4326.geojson`;
-          return path;
+          return `/data/priority_tower/optimal_towers_${combination}_EPSG4326.geojson`;
         } else {
-          // Default to K50 base combination
-          console.warn(`❌ [TOWER] Combination ${combination} not available, using default`);
-          return '/data/priority_tower/optimal_towers_K50_cli3_soc3_acc3_EPSG4326.geojson';
+          console.warn(`[TOWER] Combination ${combination} not available, using default`);
+          return `/data/priority_tower/optimal_towers_K${kValue}_cli2-soc2-acc2_EPSG4326.geojson`;
         }
       }
     },
@@ -883,7 +864,7 @@ const MapContainer: React.FC<MapContainerProps> = ({
 
   // Handle priority level change and regenerate GeoJSON paths
   const handlePriorityLevelChange = useCallback(
-    (layerId: string, level: 1 | 2 | 3 | 4 | 5) => {
+    (layerId: string, level: 1 | 2 | 3) => {
       setActiveLayers((prev) =>
         prev.map((layer) => (layer.id === layerId ? { ...layer, priorityLevel: level } : layer)),
       );
@@ -899,17 +880,58 @@ const MapContainer: React.FC<MapContainerProps> = ({
         setPriorityLevels((prev) => {
           const newLevels = { ...prev, [priorityType!]: level };
 
+          // Exclusive constraint: max 1 High (3) among parents
+          if (level === 3) {
+            for (const key of Object.keys(newLevels) as Array<keyof typeof newLevels>) {
+              if (key !== priorityType && newLevels[key] === 3) {
+                newLevels[key] = 2;
+              }
+            }
+          }
+          // Exclusive constraint: max 2 Low (1) among parents
+          if (level === 1) {
+            let lowCount = 0;
+            for (const key of Object.keys(newLevels) as Array<keyof typeof newLevels>) {
+              if (newLevels[key] !== 1) continue;
+
+              // Keep at most two "low" values, prioritizing the one the user just changed.
+              if (key === priorityType) {
+                lowCount += 1;
+                continue;
+              }
+
+              if (lowCount < 2) {
+                lowCount += 1;
+              } else {
+                newLevels[key] = 2;
+              }
+            }
+          }
+
+          // Also update layer priority levels for the reset parents
+          setActiveLayers((prevLayers) =>
+            prevLayers.map((l) => {
+              if (l.id === 'climate-index')
+                return { ...l, priorityLevel: newLevels.climate as 1 | 2 | 3 };
+              if (l.id === 'social-index')
+                return { ...l, priorityLevel: newLevels.social as 1 | 2 | 3 };
+              if (l.id === 'accessibility-index')
+                return { ...l, priorityLevel: newLevels.access as 1 | 2 | 3 };
+              return l;
+            }),
+          );
+
           setTimeout(() => {
             const childPrioritiesForPath = {
-              heat: newLevels.climate === 5 ? childPriorities.heat : undefined,
-              geo: newLevels.climate === 5 ? childPriorities.geo : undefined,
-              shocks: newLevels.climate === 5 ? childPriorities.shocks : undefined,
-              hydro: newLevels.climate === 5 ? childPriorities.hydro : undefined,
-              poverty: newLevels.social === 5 ? childPriorities.poverty : undefined,
-              nutritional: newLevels.social === 5 ? childPriorities.nutritional : undefined,
-              health: newLevels.access === 5 ? childPriorities.health : undefined,
-              power: newLevels.access === 5 ? childPriorities.power : undefined,
-              road: newLevels.access === 5 ? childPriorities.road : undefined,
+              heat: newLevels.climate === 3 ? childPriorities.heat : undefined,
+              geo: newLevels.climate === 3 ? childPriorities.geo : undefined,
+              shocks: newLevels.climate === 3 ? childPriorities.shocks : undefined,
+              hydro: newLevels.climate === 3 ? childPriorities.hydro : undefined,
+              poverty: newLevels.social === 3 ? childPriorities.poverty : undefined,
+              nutritional: newLevels.social === 3 ? childPriorities.nutritional : undefined,
+              health: newLevels.access === 3 ? childPriorities.health : undefined,
+              power: newLevels.access === 3 ? childPriorities.power : undefined,
+              road: newLevels.access === 3 ? childPriorities.road : undefined,
             };
 
             const newSchoolsPath = generatePriorityPath(
@@ -931,15 +953,9 @@ const MapContainer: React.FC<MapContainerProps> = ({
 
             if (newSchoolsPath !== priorityPath) {
               setPriorityPath(newSchoolsPath);
-              console.log(`Priority level for ${layerId} set to ${level}`);
-              console.log(`New schools path: ${newSchoolsPath}`);
-            } else {
-              console.log(`Priority combination not available, keeping default file`);
             }
-
             if (newTowersPath !== towersPriorityPath) {
               setTowersPriorityPath(newTowersPath);
-              console.log(`Towers path updated: ${newTowersPath}`);
             }
 
             setTimeout(() => setIsLoadingPriority(false), 500);
@@ -954,11 +970,7 @@ const MapContainer: React.FC<MapContainerProps> = ({
 
   // Handle sub-index priority change
   const handleChildPriorityChange = useCallback(
-    (layerId: string, level: 1 | 2 | 3 | 4 | 5) => {
-      setActiveLayers((prev) =>
-        prev.map((layer) => (layer.id === layerId ? { ...layer, priorityLevel: level } : layer)),
-      );
-
+    (layerId: string, level: 1 | 2 | 3) => {
       const childPriorityMap: Record<string, keyof typeof childPriorities> = {
         'heat-index': 'heat',
         'geo-index': 'geo',
@@ -979,17 +991,87 @@ const MapContainer: React.FC<MapContainerProps> = ({
         setChildPriorities((prev) => {
           const newChildPriorities = { ...prev, [childType]: level };
 
+          // Exclusive constraint: max 1 High (3) among siblings in the same parent group
+          if (level === 3) {
+            const climateChildren: Array<keyof typeof newChildPriorities> = [
+              'heat',
+              'geo',
+              'shocks',
+              'hydro',
+            ];
+            const socialChildren: Array<keyof typeof newChildPriorities> = [
+              'poverty',
+              'nutritional',
+            ];
+            const accessChildren: Array<keyof typeof newChildPriorities> = [
+              'health',
+              'power',
+              'road',
+            ];
+
+            let siblings: Array<keyof typeof newChildPriorities> = [];
+            if (climateChildren.includes(childType)) siblings = climateChildren;
+            else if (socialChildren.includes(childType)) siblings = socialChildren;
+            else if (accessChildren.includes(childType)) siblings = accessChildren;
+
+            for (const sib of siblings) {
+              if (sib !== childType && newChildPriorities[sib] === 3) {
+                newChildPriorities[sib] = 2;
+              }
+            }
+          }
+          // Exclusive constraint: max 2 Low (1) among siblings
+          if (level === 1) {
+            const climateChildren: Array<keyof typeof newChildPriorities> = [
+              'heat',
+              'geo',
+              'shocks',
+              'hydro',
+            ];
+            const socialChildren: Array<keyof typeof newChildPriorities> = [
+              'poverty',
+              'nutritional',
+            ];
+            const accessChildren: Array<keyof typeof newChildPriorities> = [
+              'health',
+              'power',
+              'road',
+            ];
+
+            let siblings: Array<keyof typeof newChildPriorities> = [];
+            if (climateChildren.includes(childType)) siblings = climateChildren;
+            else if (socialChildren.includes(childType)) siblings = socialChildren;
+            else if (accessChildren.includes(childType)) siblings = accessChildren;
+
+            let lowCount = 0;
+            for (const sib of siblings) {
+              if (newChildPriorities[sib] !== 1) continue;
+
+              // Keep at most two "low" siblings, prioritizing the one the user just changed.
+              if (sib === childType) {
+                lowCount += 1;
+                continue;
+              }
+
+              if (lowCount < 2) {
+                lowCount += 1;
+              } else {
+                newChildPriorities[sib] = 2;
+              }
+            }
+          }
+
           setTimeout(() => {
             const childPrioritiesForPath = {
-              heat: priorityLevels.climate === 5 ? newChildPriorities.heat : undefined,
-              geo: priorityLevels.climate === 5 ? newChildPriorities.geo : undefined,
-              shocks: priorityLevels.climate === 5 ? newChildPriorities.shocks : undefined,
-              hydro: priorityLevels.climate === 5 ? newChildPriorities.hydro : undefined,
-              poverty: priorityLevels.social === 5 ? newChildPriorities.poverty : undefined,
-              nutritional: priorityLevels.social === 5 ? newChildPriorities.nutritional : undefined,
-              health: priorityLevels.access === 5 ? newChildPriorities.health : undefined,
-              power: priorityLevels.access === 5 ? newChildPriorities.power : undefined,
-              road: priorityLevels.access === 5 ? newChildPriorities.road : undefined,
+              heat: priorityLevels.climate === 3 ? newChildPriorities.heat : undefined,
+              geo: priorityLevels.climate === 3 ? newChildPriorities.geo : undefined,
+              shocks: priorityLevels.climate === 3 ? newChildPriorities.shocks : undefined,
+              hydro: priorityLevels.climate === 3 ? newChildPriorities.hydro : undefined,
+              poverty: priorityLevels.social === 3 ? newChildPriorities.poverty : undefined,
+              nutritional: priorityLevels.social === 3 ? newChildPriorities.nutritional : undefined,
+              health: priorityLevels.access === 3 ? newChildPriorities.health : undefined,
+              power: priorityLevels.access === 3 ? newChildPriorities.power : undefined,
+              road: priorityLevels.access === 3 ? newChildPriorities.road : undefined,
             };
 
             const newSchoolsPath = generatePriorityPath(
@@ -1012,17 +1094,24 @@ const MapContainer: React.FC<MapContainerProps> = ({
 
             if (newSchoolsPath !== priorityPath) {
               setPriorityPath(newSchoolsPath);
-              console.log(`Child priority for ${layerId} set to ${level}`);
-              console.log(`New schools path: ${newSchoolsPath}`);
             }
-
             if (newTowersPath !== towersPriorityPath) {
               setTowersPriorityPath(newTowersPath);
-              console.log(`New towers path: ${newTowersPath}`);
             }
 
             setTimeout(() => setIsLoadingPriority(false), 500);
           }, 100);
+
+          // Sync activeLayers priorityLevel for all siblings that were reset
+          setActiveLayers((prevLayers) =>
+            prevLayers.map((l) => {
+              const ct = childPriorityMap[l.id];
+              if (ct && newChildPriorities[ct] !== undefined) {
+                return { ...l, priorityLevel: newChildPriorities[ct] as 1 | 2 | 3 };
+              }
+              return l;
+            }),
+          );
 
           return newChildPriorities;
         });
@@ -1046,15 +1135,15 @@ const MapContainer: React.FC<MapContainerProps> = ({
 
       setTimeout(() => {
         const childPrioritiesForPath = {
-          heat: priorityLevels.climate === 5 ? childPriorities.heat : undefined,
-          geo: priorityLevels.climate === 5 ? childPriorities.geo : undefined,
-          shocks: priorityLevels.climate === 5 ? childPriorities.shocks : undefined,
-          hydro: priorityLevels.climate === 5 ? childPriorities.hydro : undefined,
-          poverty: priorityLevels.social === 5 ? childPriorities.poverty : undefined,
-          nutritional: priorityLevels.social === 5 ? childPriorities.nutritional : undefined,
-          health: priorityLevels.access === 5 ? childPriorities.health : undefined,
-          power: priorityLevels.access === 5 ? childPriorities.power : undefined,
-          road: priorityLevels.access === 5 ? childPriorities.road : undefined,
+          heat: priorityLevels.climate === 3 ? childPriorities.heat : undefined,
+          geo: priorityLevels.climate === 3 ? childPriorities.geo : undefined,
+          shocks: priorityLevels.climate === 3 ? childPriorities.shocks : undefined,
+          hydro: priorityLevels.climate === 3 ? childPriorities.hydro : undefined,
+          poverty: priorityLevels.social === 3 ? childPriorities.poverty : undefined,
+          nutritional: priorityLevels.social === 3 ? childPriorities.nutritional : undefined,
+          health: priorityLevels.access === 3 ? childPriorities.health : undefined,
+          power: priorityLevels.access === 3 ? childPriorities.power : undefined,
+          road: priorityLevels.access === 3 ? childPriorities.road : undefined,
         };
 
         const newTowersPath = generatePriorityPath(
