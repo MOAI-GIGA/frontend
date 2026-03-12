@@ -10,11 +10,12 @@ describe('LoaderModal', () => {
 
   it('renders overlay when visible', () => {
     render(<LoaderModal isVisible={true} />);
-    expect(screen.getByText(/loading/i)).toBeInTheDocument();
+    expect(screen.getByAltText('GIGA')).toBeInTheDocument();
+    expect(screen.getByAltText('MOAI')).toBeInTheDocument();
   });
 
-  it('displays custom message', () => {
+  it('renders overlay even when message prop is passed', () => {
     render(<LoaderModal isVisible={true} message="Loading schools..." />);
-    expect(screen.getByText('Loading schools...')).toBeInTheDocument();
+    expect(screen.getByAltText('GIGA')).toBeInTheDocument();
   });
 });
