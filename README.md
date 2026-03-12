@@ -113,7 +113,7 @@ App.tsx
        ├─ ConnectivityFilter   ◄── filterState (connectivity/electricity/edu)
        ├─ Slider               ◄── Threshold (0–100)
        ├─ MapControls          ◄── mapStyle, zoom actions
-       ├─ Tooltip              ◄── hoveredSchool (SchoolFeature | null)
+       ├─ Tooltip              ◄── hoveredSchool (planned — not active in this release)
        ├─ ConnectedSchoolsBanner ◄── visible school count
        ├─ LoaderModal          ◄── isLoading
        └─ InfoModal            ◄── showInfo
@@ -176,7 +176,7 @@ Filename pattern: `priority_school/schools_priority_index_{weights}.geojson`
 
 Filename pattern: `priority_tower/optimal_towers_K{value}_{weights}_EPSG4326.geojson`
 
-K-values: `50` (local), `200` (regional), `400` (national)
+K-values: `50`, `200`, `400` — total number of towers to install (budget constraint, not coverage radius)
 Weight combinations: same 9 patterns as school priority layers
 Projection: EPSG:4326
 
@@ -187,14 +187,22 @@ Projection: EPSG:4326
   type: "Feature",
   geometry: { type: "Point", coordinates: [lng, lat] },
   properties: {
-    "School Name": string,
-    connectivity: "Yes" | "No" | "Unknown",
-    electricity: "Yes" | "No" | "Unknown",
-    education_level: string,
-    num_students: number,
-    HeatIDX_school_100: number,   // Extreme Heat Index (0–100)
-    PIschool_100: number,          // Priority Index (0–100)
-    // sub-indices: climate, social, access, health, geography, etc.
+    school_id_giga: string,                   // GIGA global identifier
+    connectivity: "Yes" | "No" | "Unknown",   // Internet connectivity status
+    electricity_availability: "Yes" | "No" | null, // Electricity status
+    education_level: string,                  // "Primary", "Primary and Secondary", etc.
+    PRIORITY_IDX: number,  // Composite priority score (0–100)
+    CLIM_IDX: number,      // Climate axis (0–100)
+    HEAT_IDX: number,      // Extreme heat sub-index
+    GEO_IDX: number,       // Geological risk sub-index
+    SHOCK_IDX: number,     // Climate shocks sub-index
+    HYDRO_IDX: number,     // Hydrological risk sub-index
+    SOCIAL_IDX: number,    // Social axis (0–100)
+    POVERTY_IDX: number,   // Poverty sub-index
+    NUTRI_IDX: number,     // Nutritional vulnerability sub-index
+    ACCESS_IDX: number,    // Infrastructure access axis (0–100)
+    HEALTH_IDX: number,    // Health access sub-index
+    ROAD_IDX: number,      // Road infrastructure sub-index
   }
 }
 ```
@@ -221,7 +229,7 @@ npm run dev
 
 ```bash
 npm run typecheck       # TypeScript — must pass with 0 errors
-npm run lint            # ESLint — 0 errors (40 expected warnings OK)
+npm run lint            # ESLint — 0 errors (35 known warnings, threshold 40)
 npm run format:check    # Prettier — all files must be formatted
 npm test                # Vitest — 27/27 must pass
 ```
@@ -242,7 +250,7 @@ npm run typecheck && npm run lint && npm run format:check && npm test
 | `npm run build` | TypeScript check + production build |
 | `npm run preview` | Serve production build locally |
 | `npm run typecheck` | Run `tsc --noEmit` (no output, just type errors) |
-| `npm run lint` | ESLint with `--max-warnings 0` |
+| `npm run lint` | ESLint with `--max-warnings 40` (35 known warnings within threshold) |
 | `npm run lint:fix` | Auto-fix ESLint issues |
 | `npm run format` | Prettier write over `src/**/*.{ts,tsx,css,json}` |
 | `npm run format:check` | Check formatting without modifying files |

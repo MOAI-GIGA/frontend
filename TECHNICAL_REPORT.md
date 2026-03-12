@@ -32,6 +32,7 @@
 14. [Appendix A — Full Dependency Manifest](#appendix-a--full-dependency-manifest)
 15. [Appendix B — GeoJSON Layer Inventory](#appendix-b--geojson-layer-inventory)
 
+
 ---
 
 ## 1. Executive Summary
@@ -117,7 +118,7 @@ Key state variables in `MapContainer.tsx`:
 - `kValue` — `50 | 200 | 400`
 - `filterState` — connectivity, electricity, education level filters
 - `heatThreshold` — number 0–100
-- `mapStyle` — dark / light / streets
+- `mapStyle` — `dark` | `light` (index into `mapStyles[]`)
 - `hoveredSchool` — `SchoolFeature | null`
 - `isLoading` — boolean
 
@@ -141,43 +142,43 @@ Filter and style changes are applied via MapLibre GL's runtime API (`map.setFilt
 
 ### 4.1 Runtime Dependencies
 
-| Package | Version | License | Purpose |
-|---|---|---|---|
-| `react` | 19.2.0 | MIT | UI framework |
-| `react-dom` | 19.2.0 | MIT | DOM renderer |
-| `maplibre-gl` | 5.17.0 | BSD-2-Clause | WebGL map engine |
-| `tailwindcss` | 4.1.18 | MIT | Utility-first CSS framework |
-| `@tailwindcss/postcss` | 4.1.18 | MIT | Tailwind PostCSS plugin |
-| `postcss` | 8.5.6 | MIT | CSS transformation pipeline |
-| `autoprefixer` | 10.4.24 | MIT | CSS vendor prefixing |
-| `react-icons` | 5.5.0 | MIT | Icon components (SVG) |
-| `@types/maplibre-gl` | 1.13.2 | MIT | TypeScript types for MapLibre |
+| Package | Version | License |
+|---|---|---|
+| `react` | 19.2.0 | MIT |
+| `react-dom` | 19.2.0 | MIT |
+| `maplibre-gl` | 5.17.0 | BSD-2-Clause |
+| `tailwindcss` | 4.1.18 | MIT |
+| `@tailwindcss/postcss` | 4.1.18 | MIT |
+| `postcss` | 8.5.6 | MIT |
+| `autoprefixer` | 10.4.24 | MIT |
+| `react-icons` | 5.5.0 | MIT |
+| `@types/maplibre-gl` | 1.13.2 | MIT |
 
 ### 4.2 Development & Build Tools
 
-| Package | Version | License | Purpose |
-|---|---|---|---|
-| `typescript` | 5.9.3 | Apache-2.0 | Type-safe JavaScript superset |
-| `vite` | 7.2.4 | MIT | Build tool and dev server |
-| `@vitejs/plugin-react` | 5.1.1 | MIT | React Fast Refresh for Vite |
-| `@tailwindcss/vite` | 4.1.18 | MIT | Tailwind Vite integration |
-| `terser` | 5.46.0 | BSD-3-Clause | Production JS minification |
-| `eslint` | 9.39.1 | MIT | Static code analysis |
-| `typescript-eslint` | 8.46.4 | MIT | TypeScript ESLint rules |
-| `eslint-plugin-react-hooks` | 7.0.1 | MIT | React hooks linting rules |
-| `eslint-plugin-react-refresh` | 0.4.24 | MIT | HMR boundary linting |
-| `eslint-plugin-prettier` | 5.5.5 | MIT | Prettier as ESLint rule |
-| `eslint-config-prettier` | 10.1.8 | MIT | Disable conflicting ESLint rules |
-| `prettier` | 3.8.1 | MIT | Opinionated code formatter |
-| `vitest` | 4.0.18 | MIT | Unit test framework |
-| `@testing-library/react` | 16.3.2 | MIT | React component testing |
-| `@testing-library/jest-dom` | 6.9.1 | MIT | DOM assertion matchers |
-| `@testing-library/user-event` | 14.6.1 | MIT | User interaction simulation |
-| `jsdom` | 28.1.0 | MIT | DOM environment for tests |
-| `@types/react` | 19.2.5 | MIT | TypeScript types for React |
-| `@types/react-dom` | 19.2.3 | MIT | TypeScript types for React DOM |
-| `@types/node` | 24.10.1 | MIT | TypeScript types for Node.js |
-| `globals` | 16.5.0 | MIT | Global variables for ESLint |
+| Package | Version | License |
+|---|---|---|
+| `typescript` | 5.9.3 | Apache-2.0 |
+| `vite` | 7.2.4 | MIT |
+| `@vitejs/plugin-react` | 5.1.1 | MIT |
+| `@tailwindcss/vite` | 4.1.18 | MIT |
+| `terser` | 5.46.0 | BSD-3-Clause |
+| `eslint` | 9.39.1 | MIT |
+| `typescript-eslint` | 8.46.4 | MIT |
+| `eslint-plugin-react-hooks` | 7.0.1 | MIT |
+| `eslint-plugin-react-refresh` | 0.4.24 | MIT |
+| `eslint-plugin-prettier` | 5.5.5 | MIT |
+| `eslint-config-prettier` | 10.1.8 | MIT |
+| `prettier` | 3.8.1 | MIT |
+| `vitest` | 4.0.18 | MIT |
+| `@testing-library/react` | 16.3.2 | MIT |
+| `@testing-library/jest-dom` | 6.9.1 | MIT |
+| `@testing-library/user-event` | 14.6.1 | MIT |
+| `jsdom` | 28.1.0 | MIT |
+| `@types/react` | 19.2.5 | MIT |
+| `@types/react-dom` | 19.2.3 | MIT |
+| `@types/node` | 24.10.1 | MIT |
+| `globals` | 16.5.0 | MIT |
 
 ### 4.3 Runtime Environment Requirements
 
@@ -220,30 +221,46 @@ All geospatial data is stored as static GeoJSON files served from the `public/da
 
 ### 5.2 Base Layer Files
 
-| File | Geometry | Size | Description |
-|---|---|---|---|
-| `schools_climate_index.geojson` | Point | ~6.3 MB | Extreme Heat Index and climate risk per school |
-| `schools_social_index.geojson` | Point | ~6.2 MB | Social vulnerability composite index per school |
-| `schools_access_index.geojson` | Point | ~6.4 MB | Infrastructure access index per school |
-| `towers_existing.geojson` | Point | ~2.3 MB | Existing telecommunications tower locations |
+All geometries are `Point` (WGS 84 / EPSG:4326).
+
+| File | Size | Description |
+|---|---|---|
+| `schools_climate_index.geojson` | ~6.3 MB | Extreme heat & climate risk per school |
+| `schools_social_index.geojson` | ~6.2 MB | Social vulnerability index per school |
+| `schools_access_index.geojson` | ~6.4 MB | Infrastructure access index per school |
+| `towers_existing.geojson` | ~2.3 MB | Existing telecom tower locations |
 
 ### 5.3 School Feature Properties Schema
 
-Each school point feature exposes the following properties:
+Each school point feature exposes the following properties (exact field names as read by the frontend):
 
-| Property | Type | Description |
+**Categorical / filter fields:**
+
+| Property | Type | Values |
 |---|---|---|
-| `School Name` | string | Official school name |
-| `connectivity` | `"Yes" \| "No" \| "Unknown"` | Internet connectivity status |
-| `electricity` | `"Yes" \| "No" \| "Unknown"` | Electricity availability |
-| `education_level` | string | School education level (primary, secondary, etc.) |
-| `num_students` | number | Total enrolled students |
-| `HeatIDX_school_100` | number | Extreme Heat Index (normalized 0–100) |
-| `PIschool_100` | number | Priority Index — composite score (normalized 0–100) |
-| `cli_index` | number | Climate sub-index contribution |
-| `soc_index` | number | Social sub-index contribution |
-| `acc_index` | number | Access sub-index contribution |
-| *(additional sub-indices)* | number | Health, geography, poverty, nutrition, etc. (variant-dependent) |
+| `connectivity` | string | `"Yes"` \| `"No"` \| `"Unknown"` |
+| `electricity_availability` | string | `"Yes"` \| `"No"` \| null/other |
+| `education_level` | string | `"Primary"`, `"Primary and Secondary"`, etc. |
+| `school_id_giga` | string | GIGA global school identifier |
+
+**Numeric index fields (normalized 0–100):**
+
+| Property | Description | Layer |
+|---|---|---|
+| `PRIORITY_IDX` | Composite priority score | Priority school layer |
+| `CLIM_IDX` | Climate axis composite | Climate index layer |
+| `HEAT_IDX` | Extreme heat sub-index | Heat index child layer |
+| `GEO_IDX` | Geological risk sub-index | Geo index child layer |
+| `SHOCK_IDX` | Climate shocks sub-index | Shocks index child layer |
+| `HYDRO_IDX` | Hydrological risk sub-index | Hydro index child layer |
+| `SOCIAL_IDX` | Social axis composite | Social index layer |
+| `POVERTY_IDX` | Poverty sub-index | Poverty index child layer |
+| `NUTRI_IDX` | Nutritional vulnerability sub-index | Nutritional index child layer |
+| `ACCESS_IDX` | Infrastructure access composite | Access index layer |
+| `HEALTH_IDX` | Health access sub-index | Health index child layer |
+| `ROAD_IDX` | Road infrastructure sub-index | Road index child layer |
+
+The Index Selector slider filters any active layer by `['>=', ['get', layer.property], threshold]`.
 
 ### 5.4 Priority Index Methodology
 
@@ -259,15 +276,26 @@ Extended variants include sub-index breakdowns for: extreme heat (`hea`), geolog
 
 ### 5.5 Tower Network Optimization
 
-Optimal tower placement files represent the minimum set of tower locations that maximize school coverage within a given calculated radius:
+Optimal tower placement files represent the minimum set of tower locations that maximise school coverage for a fixed **total number of towers** K:
 
-- **K=50** — Maximum tower density for 50 total towers
-- **K=200** — Maximum tower density for 200 total towers
-- **K=400** — Maximum tower density for 400 total towers
+- **K=50** — Optimal placement for exactly 50 towers to install
+- **K=200** — Optimal placement for exactly 200 towers to install
+- **K=400** — Optimal placement for exactly 400 towers to install
+
+K is **not** a coverage radius — it is the budget constraint (total towers). The optimisation algorithm selects locations that collectively cover the maximum number of high-priority schools given that tower budget.
 
 The 27 tower variants (9 per K-value) correspond to the same weight combinations as the school priority layers.
 
 **Filename pattern:** `optimal_towers_K{50|200|400}_{weights}_EPSG4326.geojson`
+
+**Tower feature properties:**
+
+| Property | Type | Description |
+|---|---|---|
+| `covered_count` | number | Cumulative schools covered up to and including this tower (last feature = total) |
+| `covered_score_sum` | number | Cumulative priority score sum of all covered schools |
+| `R_m` | number | Coverage radius in metres for this tower |
+| `PriorityIDX_tower_100` | number | Priority score of this tower location (0–100) |
 
 ---
 
@@ -277,15 +305,43 @@ The 27 tower variants (9 per K-value) correspond to the same weight combinations
 
 - **Library:** MapLibre GL JS 5.17.0 (open-source fork of Mapbox GL JS)
 - **Renderer:** WebGL (hardware-accelerated)
-- **Base styles:** Dark (default) / Light — toggled via `MapControls` (not available yet)
+- **Base style:** `dark-matter` (CARTO) — fixed for this demo delivery. Style toggle (`dark-matter` ↔ `positron`) is implemented in `MapControls` but disabled in the UI for this release.
 - **Tile source:** CARTO free vector tiles (`basemaps.cartocdn.com`) — no API key required, CDN-hosted, requires internet access
-- **Styles:** `dark-matter` (default) / `positron`
+- **Available styles:** `dark-matter` (default dark) / `positron` (clean light). The `voyager` (streets) style was removed due to CORS restrictions on the `carto.streets` tileset at high zoom levels.
 - **Camera:** Center on Mozambique at application load, fit-bounds control available
 - **Interactions:** Pan, zoom (wheel/pinch), click for tooltip lock
 
 ### 6.2 Priority Index System
 
-The user selects a weight level (1–5) for each of the three axes (Climate, Social, Access) via `PrioritySelector` components in the sidebar. The application dynamically loads the corresponding pre-computed GeoJSON file matching the selected weight combination. Color graduation is applied as a continuous data-driven expression from green (low priority) through yellow to red (high priority).
+The user selects a weight level (1–5) for each of the three axes (Climate, Social, Access) via `PrioritySelector` components in the sidebar. The application dynamically loads the corresponding pre-computed GeoJSON file matching the selected weight combination.
+
+**File selection algorithm** (`getPriorityPath` in `MapContainer.tsx`):
+
+```
+combination = "cli{C}_soc{S}_acc{A}"
+if C == 5: combination += "_hea{heat}_geo{geo}_sho{shocks}_hyd{hydro}"
+if S == 5: combination += "_pov{poverty}_nut{nutritional}"
+if A == 5: combination += "_hea{health}_pow{power}_roa{road}"
+
+if combination ∈ AVAILABLE_PRIORITY_FILES:
+  path = /data/priority_school/schools_priority_index_{combination}.geojson
+else:
+  fallback → schools_priority_index_cli3_soc3_acc3.geojson
+```
+
+Sub-index child weights default to 3 unless explicitly set by the user. The same combination string is used for tower files, prefixed with `K{value}_` and suffixed with `_EPSG4326`.
+
+**Color gradient** (MapLibre `interpolate` expression on the layer's index property):
+
+| Index value | Color |
+|---|---|
+| 0 | `#7CCF35` (green) |
+| 25 | `#FFDF20` (yellow) |
+| 50 | `#FF8904` (orange) |
+| 75 | `#E7180B` (red) |
+| 100 | `#9F0712` (dark red) |
+
+Circle radius scales with zoom: 0.5 px at zoom 1 → 8.5 px at zoom 20.
 
 ### 6.3 Tower Network Optimization
 
@@ -293,17 +349,14 @@ The user selects a K-value (50/200/400) via the `KValueSelector`. Combined with 
 
 ### 6.4 Filter System
 
-`ConnectivityFilter` provides three independent filter sections:
+`ConnectivityFilter` provides three independent filter sections applied via `map.setFilter()`. No data re-fetch is required. All combinations are supported simultaneously.
 
-| Filter | Options |
-|---|---|
-| Connectivity status | Connected / Not Connected / Unknown (multi-select) |
-| Electricity availability | Yes / No / Unknown (multi-select) |
-| Education level | Primary / Primary and Secondary / Unknown (multi-select) |
+| Filter | GeoJSON property | Values |
+|---|---|---|
+| Connectivity status | `connectivity` | `"Yes"` / `"No"` / `"Unknown"` (multi-select OR) |
+| Electricity availability | `electricity_availability` | `"Yes"` / `"No"` / null-or-other (multi-select OR) |
+| Education level | `education_level` | `"Primary"` / `"Primary and Secondary"` / other (multi-select OR) |
 
-Filters apply client-side via MapLibre GL `setFilter()` expressions. No data re-fetch is required. All filter combinations are supported simultaneously.
-
-Additionally, the `Slider` component controls a Index threshold (0–100). Schools with a Index value below the threshold are excluded from the rendered layer.
 
 ### 6.5 Layer Management
 
@@ -315,11 +368,32 @@ The `Sidebar` component exposes toggles for:
 
 Layers are organized with parent-child hierarchy for grouped toggling (e.g., toggling the "Priority" parent hides both the school and tower priority layers).
 
-### 6.7 Connected Schools Banner
+### 6.6 Index Selector (Threshold Slider)
 
-`ConnectedSchoolsBanner` displays a real-time count of schools with `connectivity === "Yes"` visible in the current map view, updated as layers and filters change.
+The `Slider` component (`range 0–100, step 1`) controls a minimum index threshold. Any active index layer whose property value is below the threshold is hidden from the map.
 
-### 6.8 Authentication
+**MapLibre filter expression applied per layer:**
+
+```js
+['all',
+  ['has', layerProperty],               // feature has the field
+  ['>=', ['get', layerProperty], value] // value ≥ threshold
+]
+```
+
+Where `layerProperty` is the index field for that layer (e.g., `PRIORITY_IDX`, `CLIM_IDX`, `SOCIAL_IDX`, `ACCESS_IDX`). The slider label reads "Index Selector" — it is not specific to heat index.
+
+### 6.7 School Detail Tooltip
+
+**Not implemented in this delivery.** School detail pop-ups on hover/click are planned for a future version. The `Tooltip` component shell is present in the codebase as a structural placeholder.
+
+### 6.8 Connected Schools Banner
+
+`ConnectedSchoolsBanner` displays the total number of schools covered by the currently active optimal tower network. The count is read from the **last feature** of the active `towersOptimalData` GeoJSON (`properties.covered_count`), which stores the cumulative total. The banner is shown only when both priority layers (schools + towers) are simultaneously visible and loaded.
+
+The scoring average displayed is computed as `covered_score_sum / covered_count`, where both fields are stored on the same last feature.
+
+### 6.9 Authentication
 
 Access to the application is controlled by a login gate (`LoginModal`). Credentials are validated client-side. The session is persisted in `localStorage` under keys `giga-auth` and `giga-user`. Logout is confirmed via `LogoutConfirmModal`.
 
@@ -408,11 +482,11 @@ All application data (GeoJSON files) is served as static public assets. Anyone w
 
 | Threat | Likelihood | Impact | Mitigation |
 |---|---|---|---|
-| Unauthorized access to tool | Medium | Low | Login gate + noindex |
-| Direct GeoJSON data access | High | Low | Data is infrastructure indices, not PII |
-| XSS via tooltip content | Low | Medium | React's default JSX escaping; no `dangerouslySetInnerHTML` |
-| Credential brute force | Low | Low | Demo environment, no rate limiting needed |
-| Source code disclosure | Low | Low | Source maps disabled; production bundle minified |
+| Unauthorized access | Medium | Low | Login gate + noindex |
+| Direct GeoJSON access | High | Low | Non-PII data (infrastructure indices) |
+| XSS via tooltip | Low | Medium | React JSX escaping; no `dangerouslySetInnerHTML` |
+| Credential brute force | Low | Low | Demo env, no rate limiting needed |
+| Source disclosure | Low | Low | Source maps off; bundle minified |
 
 ### 8.5 Recommendations for Production Hardening
 
@@ -448,10 +522,10 @@ Framework: Vitest 4.0.18 with jsdom environment. Coverage provider: v8 with lcov
 | Check | Configuration | Result |
 |---|---|---|
 | TypeScript (`tsc -b --noEmit`) | Strict mode, ES2022 target | 0 errors |
-| ESLint (`eslint . --max-warnings 0`) | Flat config, TS + React Hooks + Prettier | 0 errors, 40 warnings |
+| ESLint (`eslint . --max-warnings 40`) | Flat config, TS + React Hooks + Prettier | 0 errors, 35 warnings |
 | Prettier (`prettier --check`) | Print width 100, single quotes, LF | All files formatted |
 
-The 40 ESLint warnings are accepted as-is (primarily `no-explicit-any` and `no-unused-vars` in test stubs and type-bridging code). Zero warnings policy is enforced at the error level.
+The 35 ESLint warnings are accepted as-is (primarily `@typescript-eslint/no-explicit-any` in MapLibre type-bridging code and `react-hooks/exhaustive-deps` in intentional stable-ref effects). The `--max-warnings 40` threshold enforces the error level — new warnings above the baseline will fail CI.
 
 ### 9.3 Code Quality Gates
 
@@ -689,20 +763,22 @@ Listed in order of recommended priority:
 
 ### Priority School Layers (8 files)
 
-| File | Weight combination |
-|---|---|
-| `priority_school/schools_priority_index_cli3_soc3_acc3.geojson` | Equal weights (3/3/3) |
-| `priority_school/schools_priority_index_cli3_soc3_acc5_hea3_pow3_roa3.geojson` | Access-heavy + sub-indices |
-| `priority_school/schools_priority_index_cli3_soc5_acc3_pov3_nut3.geojson` | Social-heavy + poverty/nutrition |
-| `priority_school/schools_priority_index_cli5_soc3_acc3_hea3_geo3_sho3_hyd3.geojson` | Climate-heavy + full sub-indices (equal) |
-| `priority_school/schools_priority_index_cli5_soc3_acc3_hea5_geo3_sho3_hyd3.geojson` | Climate-heavy + elevated health |
-| `priority_school/schools_priority_index_cli5_soc3_acc3_hea3_geo5_sho3_hyd3.geojson` | Climate-heavy + elevated geography |
-| `priority_school/schools_priority_index_cli5_soc3_acc3_hea3_geo3_sho5_hyd3.geojson` | Climate-heavy + elevated shortage |
-| `priority_school/schools_priority_index_cli5_soc3_acc3_hea3_geo3_sho3_hyd5.geojson` | Climate-heavy + elevated hydrology |
+| File | Weight combination | Description |
+|---|---|---|
+| `priority_school/schools_priority_index_cli3_soc3_acc3.geojson` | cli3 soc3 acc3 | Equal weights — default |
+| `priority_school/schools_priority_index_cli3_soc3_acc5_hea3_pow3_roa3.geojson` | cli3 soc3 acc5 | Access-heavy + infrastructure sub-indices |
+| `priority_school/schools_priority_index_cli3_soc5_acc3_pov3_nut3.geojson` | cli3 soc5 acc3 | Social-heavy + poverty/nutrition sub-indices |
+| `priority_school/schools_priority_index_cli5_soc3_acc3_hea3_geo3_sho3_hyd3.geojson` | cli5 soc3 acc3 | Climate-heavy + climate sub-indices (equal) |
+| `priority_school/schools_priority_index_cli5_soc3_acc3_hea5_geo3_sho3_hyd3.geojson` | cli5 soc3 acc3 hea5 | Climate-heavy + elevated heat |
+| `priority_school/schools_priority_index_cli5_soc3_acc3_hea3_geo5_sho3_hyd3.geojson` | cli5 soc3 acc3 geo5 | Climate-heavy + elevated geology |
+| `priority_school/schools_priority_index_cli5_soc3_acc3_hea3_geo3_sho5_hyd3.geojson` | cli5 soc3 acc3 sho5 | Climate-heavy + elevated shocks |
+| `priority_school/schools_priority_index_cli5_soc3_acc3_hea3_geo3_sho3_hyd5.geojson` | cli5 soc3 acc3 hyd5 | Climate-heavy + elevated hydrology |
 
-### Priority Tower Layers (27 files)
+### Priority Tower Layers (27 files — 9 per K-value)
 
-**K=50 (9 files)**
+Each K-value set mirrors the same 9 weight combinations as the school layers above.
+
+**K=50 — 50 towers to install (9 files)**
 
 | File |
 |---|
@@ -714,14 +790,13 @@ Listed in order of recommended priority:
 | `priority_tower/optimal_towers_K50_cli5_soc3_acc3_hea3_geo5_sho3_hyd3_EPSG4326.geojson` |
 | `priority_tower/optimal_towers_K50_cli5_soc3_acc3_hea3_geo3_sho5_hyd3_EPSG4326.geojson` |
 | `priority_tower/optimal_towers_K50_cli5_soc3_acc3_hea3_geo3_sho3_hyd5_EPSG4326.geojson` |
-|
+| `priority_tower/optimal_towers_K50_cli3_soc5_acc3_pov3_nut3_EPSG4326.geojson` *(social variant)* |
 
-**K=200 (9 files)**
+**K=200 — 200 towers to install (9 files)**
 
 | File |
 |---|
 | `priority_tower/optimal_towers_K200_cli3_soc3_acc3_EPSG4326.geojson` |
-| `priority_tower/optimal_towers_K200_cli3_soc3_acc5_hea3_pow3_roa3_EPSG4326.geojson` |
 | `priority_tower/optimal_towers_K200_cli3_soc3_acc5_hea3_pow3_roa3_EPSG4326.geojson` |
 | `priority_tower/optimal_towers_K200_cli3_soc5_acc3_pov3_nut3_EPSG4326.geojson` |
 | `priority_tower/optimal_towers_K200_cli5_soc3_acc3_hea3_geo3_sho3_hyd3_EPSG4326.geojson` |
@@ -729,8 +804,9 @@ Listed in order of recommended priority:
 | `priority_tower/optimal_towers_K200_cli5_soc3_acc3_hea3_geo5_sho3_hyd3_EPSG4326.geojson` |
 | `priority_tower/optimal_towers_K200_cli5_soc3_acc3_hea3_geo3_sho5_hyd3_EPSG4326.geojson` |
 | `priority_tower/optimal_towers_K200_cli5_soc3_acc3_hea3_geo3_sho3_hyd5_EPSG4326.geojson` |
+| `priority_tower/optimal_towers_K200_cli3_soc5_acc3_pov3_nut3_EPSG4326.geojson` *(social variant)* |
 
-**K=400 (9 files)**
+**K=400 — 400 towers to install (9 files)**
 
 | File |
 |---|
@@ -742,6 +818,7 @@ Listed in order of recommended priority:
 | `priority_tower/optimal_towers_K400_cli5_soc3_acc3_hea3_geo5_sho3_hyd3_EPSG4326.geojson` |
 | `priority_tower/optimal_towers_K400_cli5_soc3_acc3_hea3_geo3_sho5_hyd3_EPSG4326.geojson` |
 | `priority_tower/optimal_towers_K400_cli5_soc3_acc3_hea3_geo3_sho3_hyd5_EPSG4326.geojson` |
+| `priority_tower/optimal_towers_K400_cli3_soc5_acc3_pov3_nut3_EPSG4326.geojson` *(social variant)* |
 
 ---
 
