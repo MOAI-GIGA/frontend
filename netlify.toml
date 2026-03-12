@@ -1,0 +1,42 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+# SPA routing — serve index.html for all routes
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+# ── GeoJSON compression ──────────────────────────────────────────────────────
+# Setting Content-Type to application/json causes Netlify's CDN to apply
+# gzip + Brotli automatically (~70% size reduction on GeoJSON).
+# Cache-Control: 1 day fresh + 7 days stale-while-revalidate.
+
+[[headers]]
+  for = "/data/*.geojson"
+  [headers.values]
+    Content-Type    = "application/json; charset=utf-8"
+    Cache-Control   = "public, max-age=86400, stale-while-revalidate=604800"
+
+[[headers]]
+  for = "/data/priority_school/*.geojson"
+  [headers.values]
+    Content-Type    = "application/json; charset=utf-8"
+    Cache-Control   = "public, max-age=86400, stale-while-revalidate=604800"
+
+[[headers]]
+  for = "/data/priority_tower/*.geojson"
+  [headers.values]
+    Content-Type    = "application/json; charset=utf-8"
+    Cache-Control   = "public, max-age=86400, stale-while-revalidate=604800"
+
+# ── Security headers ─────────────────────────────────────────────────────────
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options         = "DENY"
+    X-Content-Type-Options  = "nosniff"
+    Referrer-Policy         = "strict-origin-when-cross-origin"
+    Permissions-Policy      = "geolocation=(), microphone=(), camera=()"
