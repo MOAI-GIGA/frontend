@@ -451,7 +451,6 @@ const MapContainer: React.FC<MapContainerProps> = ({
   const mapStyles = [
     'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json',
     'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json',
-    'https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json',
   ];
 
   const {
@@ -599,6 +598,7 @@ const MapContainer: React.FC<MapContainerProps> = ({
     if (towersOptimalData) {
       const firstFeature = towersOptimalData.features?.[0];
       if (firstFeature) {
+        // Reserved for future tower feature processing
       }
     }
   }, [towersOptimalData]);
@@ -684,13 +684,9 @@ const MapContainer: React.FC<MapContainerProps> = ({
 
   /** Show connected-schools banner once loading ends and both layers are on. */
   useEffect(() => {
-    if (!bothPriorityLayersActive || isLoadingPriority) {
-      setShowConnectedBanner(false);
-      return;
-    }
-    if (connectedSchoolsCount > 0) {
-      setShowConnectedBanner(true);
-    }
+    const shouldShow = bothPriorityLayersActive && !isLoadingPriority && connectedSchoolsCount > 0;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setShowConnectedBanner(shouldShow);
   }, [bothPriorityLayersActive, isLoadingPriority, connectedSchoolsCount]);
 
   /** Toggle a single layer, enforcing parent-child and priority exclusivity rules. */
@@ -1258,9 +1254,7 @@ const MapContainer: React.FC<MapContainerProps> = ({
     if (!map.current) return;
 
     map.current.setStyle(mapStyles[currentMapStyle]);
-    console.log(
-      `Map style changed to: ${currentMapStyle === 0 ? 'Dark' : currentMapStyle === 1 ? 'Light' : 'Streets'}`,
-    );
+    console.log(`Map style changed to: ${currentMapStyle === 0 ? 'Dark' : 'Light'}`);
   }, [currentMapStyle]);
 
   // Add map layers once data is loaded
