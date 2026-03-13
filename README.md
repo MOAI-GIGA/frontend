@@ -25,7 +25,7 @@
 
 ## Overview
 
-MOAI | GIGA - Mozambique enables decision-makers to visualize and prioritize school connectivity investments by rendering multi-dimensional geospatial indices — climate risk, social vulnerability, infrastructure access — on an interactive WebGL map. The platform calculates optimal tower placement using configurable priority weights and K-value coverage radii (50 km / 200 km).
+MOAI | GIGA - Mozambique enables decision-makers to visualize and prioritize school connectivity investments by rendering multi-dimensional geospatial indices — climate risk, social vulnerability, infrastructure access — on an interactive WebGL map. The platform calculates optimal tower placement using configurable priority weights and K-values (50 / 200 / 400 total towers to install).
 
 ---
 
@@ -34,10 +34,10 @@ MOAI | GIGA - Mozambique enables decision-makers to visualize and prioritize sch
 | Category | Detail |
 |---|---|
 | **Interactive Map** | WebGL rendering via MapLibre GL with dark/light/streets base styles |
-| **Priority Index System** | Configurable weights across Climate, Social, and Access axes (levels 1–5) |
-| **Tower Network Optimization** | K=50 and K=200 coverage radius with Haversine distance calculations |
+| **Priority Index System** | Configurable weights across Climate, Social, and Access axes (levels Low / Medium / High) |
+| **Tower Network Optimization** | K=50, K=200, and K=400 total towers to install with Haversine distance calculations |
 | **Multi-filter Panel** | Filter schools by connectivity status, electricity availability, and education level |
-| **Heat Index Slider** | Threshold slider (0–100) with color gradient for Extreme Heat Index |
+| **Index Selector** | Threshold slider (0–100) with color gradient visualization |
 | **Layer Management** | Toggle individual layers or groups with parent-child hierarchy |
 | **Rich Tooltips** | School detail cards with all index values and color-coded indicators |
 | **Responsive Design** | Optimized breakpoints for desktop (1920px), laptop (1366px), tablet (1024px), and mobile (768px–360px) |
@@ -77,7 +77,7 @@ src/
 │       ├── MapControls.tsx          # Zoom, fit-bounds, style toggle
 │       ├── LoginModal.tsx           # Authentication modal
 │       ├── LoaderModal.tsx          # Loading overlay
-│       ├── PrioritySelector.tsx     # Priority level selector (1–5)
+│       ├── PrioritySelector.tsx     # Priority level selector (Low / Medium / High)
 │       └── KValueSelector.tsx       # Tower K-value selector (50/200/400)
 ├── hooks/
 │   └── useGeoJSON.ts               # Async GeoJSON loader with validation
@@ -144,8 +144,8 @@ npm run dev
 giga-maps/
 ├── public/
 │   ├── data/
-│   │   ├── priority_school/         # 8 school priority GeoJSON variants
-│   │   ├── priority_tower/          # 16 tower placement GeoJSON variants (K50 + K200)
+│   │   ├── priority_school/         # School priority GeoJSON variants
+│   │   ├── priority_tower/          # Tower placement GeoJSON variants (K50 / K200 / K400)
 │   │   ├── schools_climate_index.geojson
 │   │   ├── schools_social_index.geojson
 │   │   ├── schools_access_index.geojson
@@ -179,14 +179,21 @@ All geospatial data is served as static GeoJSON files from `public/data/`.
 
 ### Priority Layers
 
-Generated from combinations of climate (`cli`), social (`soc`), and access (`acc`) weights with sub-indices:
+Generated from combinations of parent axes — climate (`cli`), social (`soc`), access (`acc`) — and their sub-indices, each weighted at **Low (1)**, **Medium (2)**, or **High (3)**. Axes and sub-indices are separated with `-`:
 
-- **School Priority**: `priority_school/schools_priority_index_{combination}.geojson`
-- **Tower Optimal Placement**: `priority_tower/optimal_towers_K{50|200}_{combination}_EPSG4326.geojson`
+- **School Priority**: `priority_school/schools_priority_index_cli{w}-soc{w}-acc{w}[...].geojson`
+- **Tower Optimal Placement**: `priority_tower/optimal_towers_K{50|200|400}_cli{w}-soc{w}-acc{w}[...].geojson`
+
+Sub-indices appear only when their parent reaches **High (3)**: `ext`, `geo`, `sho`, `hyd` for Climate; `pov`, `nut` for Social; `hea`, `pow`, `roa` for Access.
+
+**Constraint rules:**
+- Maximum **one** parent axis can be set to High at a time.
+- Maximum **one** sub-index within a sibling group can be set to High at a time.
+- The same exclusivity applies to Low (1).
 
 ### School Properties
 
-Each school feature includes: `School Name`, `connectivity`, `electricity`, `education_level`, `num_students`, `HeatIDX_school_100`, `PIschool_100` (priority index), and related sub-indices.
+Each school feature includes: `School Name`, `School Giga ID`, `connectivity`, `electricity`, `education_level`, `num_students`, `PRIORITY_IDX` (0–100 composite score), `CLIM_IDX`, `SOC_IDX`, `ACC_IDX`, and individual sub-index fields.
 
 ---
 
