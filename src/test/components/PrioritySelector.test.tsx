@@ -3,23 +3,23 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import PrioritySelector from '../../components/UI/PrioritySelector';
 
 describe('PrioritySelector', () => {
-  it('renders 5 priority buttons', () => {
-    render(<PrioritySelector selectedLevel={3} onLevelChange={() => {}} />);
-    for (let i = 1; i <= 5; i++) {
-      expect(screen.getByText(String(i))).toBeInTheDocument();
-    }
+  it('renders 3 priority buttons (Low, Med, High)', () => {
+    render(<PrioritySelector selectedLevel={2} onLevelChange={() => {}} />);
+    expect(screen.getByText('Low')).toBeInTheDocument();
+    expect(screen.getByText('Med')).toBeInTheDocument();
+    expect(screen.getByText('High')).toBeInTheDocument();
   });
 
   it('highlights the selected level', () => {
-    render(<PrioritySelector selectedLevel={3} onLevelChange={() => {}} />);
-    const btn = screen.getByText('3');
+    render(<PrioritySelector selectedLevel={2} onLevelChange={() => {}} />);
+    const btn = screen.getByText('Med');
     expect(btn.className).toMatch(/active|selected/i);
   });
 
   it('calls onLevelChange when a button is clicked', () => {
     const handleChange = vi.fn();
-    render(<PrioritySelector selectedLevel={3} onLevelChange={handleChange} />);
-    fireEvent.click(screen.getByText('5'));
-    expect(handleChange).toHaveBeenCalledWith(5);
+    render(<PrioritySelector selectedLevel={2} onLevelChange={handleChange} />);
+    fireEvent.click(screen.getByText('High'));
+    expect(handleChange).toHaveBeenCalledWith(3);
   });
 });

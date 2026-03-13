@@ -1,216 +1,699 @@
-# GIGA Project Connect — Technical Specification & Delivery Report
+# MOAI | GIGA — Technical Report
 
----
-
-| Field | Value |
-|---|---|
-| **Document title** | GIGA Project Connect — Technical Specification & Delivery Report |
-| **Version** | 1.1.0 |
-| **Date** | March 2026 |
-| **Prepared by** | MOAI Analytics |
-| **Prepared for** | GIGA (UNICEF–ITU) |
-| **Status** | Final — Ready for Delivery |
-| **Classification** | Confidential — Client Delivery |
+**Project:** School Connectivity Visualization Platform — Mozambique
+**Client:** GIGA (UNICEF–ITU)
+**Developer:** MOAI Analytics
+**Version:** 1.1.0
+**Date:** 2026-03-13
+**Classification:** Internal — Client Delivery
 
 ---
 
 ## Table of Contents
 
 1. [Executive Summary](#1-executive-summary)
-2. [Project Context & Objectives](#2-project-context--objectives)
-3. [System Architecture](#3-system-architecture)
-4. [Technology Stack](#4-technology-stack)
-5. [Data Layer Specification](#5-data-layer-specification)
-6. [Feature Specifications](#6-feature-specifications)
-7. [Performance Specifications](#7-performance-specifications)
-8. [Security Assessment](#8-security-assessment)
-9. [Quality Assurance](#9-quality-assurance)
-10. [Deployment Specifications](#10-deployment-specifications)
-11. [Legal & Licensing](#11-legal--licensing)
-12. [Known Limitations & Recommendations](#12-known-limitations--recommendations)
-13. [Delivery Checklist](#13-delivery-checklist)
-14. [Appendix A — Full Dependency Manifest](#appendix-a--full-dependency-manifest)
-15. [Appendix B — GeoJSON Layer Inventory](#appendix-b--geojson-layer-inventory)
-
+2. [System Architecture](#2-system-architecture)
+3. [Technology Stack](#3-technology-stack)
+4. [Component Model](#4-component-model)
+5. [State Architecture](#5-state-architecture)
+6. [Priority Index System](#6-priority-index-system)
+7. [GeoJSON File Naming Convention](#7-geojson-file-naming-convention)
+8. [Layer Hierarchy and Constraints](#8-layer-hierarchy-and-constraints)
+9. [File Selection Algorithm](#9-file-selection-algorithm)
+10. [Data Loading Strategy](#10-data-loading-strategy)
+11. [Map Rendering Pipeline](#11-map-rendering-pipeline)
+12. [Client-side Filtering](#12-client-side-filtering)
+13. [Data Schema](#13-data-schema)
+14. [Performance Optimizations](#14-performance-optimizations)
+15. [Security](#15-security)
+16. [Deployment](#16-deployment)
+17. [Testing](#17-testing)
+18. [Delivery Checklist](#18-delivery-checklist)
 
 ---
 
 ## 1. Executive Summary
 
-GIGA Project Connect — Mozambique is a geospatial intelligence web application developed by MOAI Analytics for GIGA (UNICEF–ITU). It enables decision-makers to visualize and prioritize school connectivity investments across Mozambique using multi-dimensional geospatial indices: climate risk, social vulnerability, and infrastructure access.
+MOAI | GIGA - Mozambique is a fully client-side single-page application (React 19 / TypeScript) that renders multi-dimensional school connectivity priority indices on an interactive WebGL map. Decision-makers configure relative weights across three analytical axes — Climate risk, Social vulnerability, and Infrastructure Accessibility — to generate a composite priority score (0–100) for each school. The optimal tower placement module surfaces recommended infrastructure locations based on those same weights.
 
-The application provides an interactive WebGL map with configurable priority weighting, optimal tower network planning across three total number of towers (K=50, K=200, K=400), multi-dimensional school filtering, and a responsive interface targeting both desktop and field tablet/smartphone use cases.
+The application has no backend dependencies at runtime: all geospatial data is served as pre-computed static GeoJSON files. No API keys are required for map tiles (CARTO free tier, no registration).
 
-As of version 1.2.0 (February 2026), the application meets all production quality standards: TypeScript strict mode with zero compilation errors, 27 automated tests passing, a containerized deployment pipeline, and professional documentation. It is deployed on Netlify at https://moai-giga.netlify.app/ and is ready for client handoff https://giga.moaitech.space.
+**Live URL:** https://giga.moaitech.space (primary) · https://moai-giga.netlify.app (Netlify)
 
 ---
 
-## 2. Project Context & Objectives
+## 2. System Architecture
 
-### 2.1 Background
+### 2.1 High-level Architecture
 
-The GIGA initiative, a joint project of UNICEF and ITU, aims to connect every school in the world to the internet. In Mozambique, thousands of schools lack reliable connectivity due to a combination of geographic, infrastructure, climatic, and socio-economic factors.
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                        Browser (SPA)                            │
+│                                                                 │
+│  ┌──────────────┐    ┌────────────────────────────────────────┐ │
+│  │   App.tsx    │    │          MapContainer.tsx              │ │
+│  │  auth gate   │───▶│  state · layers · filters · rendering  │ │
+│  │  lazy import │    └──────────────┬─────────────────────────┘ │
+│  └──────────────┘                   │                           │
+│                         ┌───────────┼───────────┐              │
+│                         ▼           ▼           ▼              │
+│                    Sidebar.tsx   Slider.tsx  ConnectivityFilter │
+│                    (weights)     (threshold) (filters)          │
+└─────────────────────────────────────────────────────────────────┘
+         │                                        │
+         ▼                                        ▼
+  CARTO vector tiles                  public/data/*.geojson
+  (dark-matter / positron)            (static, CDN-cached)
+```
 
-This platform was developed to support GIGA's field teams and decision-makers in:
-- Identifying schools most in need of connectivity based on composite priority indices
-- Planning optimal tower network expansion for maximum school coverage
-- Communicating data-driven investment priorities to stakeholders
+### 2.2 Data Flow
 
-### 2.2 Scope
+1. User configures priority weights in the Sidebar.
+2. `MapContainer` calls `generatePriorityPath()` to resolve the correct GeoJSON filename from the weight combination.
+3. The resolved URL is passed to `useGeoJSON`, which fetches and validates the file.
+4. MapLibre GL renders the resulting `FeatureCollection` as a `symbol` layer using a pre-built color interpolation expression on `PRIORITY_IDX`.
+5. All subsequent interactions (slider, connectivity filters, education filters) apply MapLibre `setFilter` expressions client-side without re-fetching data.
 
-This document covers the frontend application only. The GeoJSON geospatial data (schools, towers, indices) was computed on the backend (with its corresponding documentation) and delivered as static files. The frontend consumes this data as read-only.
+### 2.3 Directory Structure
 
-### 2.3 Stakeholders
+```
+giga-maps/
+├── public/
+│   ├── data/
+│   │   ├── schools_climate_index.geojson    # Climate composite layer
+│   │   ├── schools_social_index.geojson     # Social composite layer
+│   │   ├── schools_access_index.geojson     # Accessibility composite layer
+│   │   ├── towers_existing.geojson          # Existing tower infrastructure
+│   │   ├── priority_school/                 # Pre-computed school priority variants
+│   │   └── priority_tower/                  # Pre-computed tower placement variants
+│   ├── icons/                               # SDF and SVG marker icons
+│   └── img/                                 # GIGA, UNICEF, ITU, MOAI logos
+├── src/
+│   ├── components/
+│   │   ├── Map/MapContainer.tsx             # ~1900 lines — core map logic
+│   │   └── UI/                              # All UI components
+│   ├── hooks/useGeoJSON.ts                  # GeoJSON loader hook
+│   ├── types/geojson.ts                     # TypeScript interfaces
+│   ├── test/                                # Vitest test suite
+│   ├── App.tsx                              # Root with auth gating + lazy import
+│   ├── main.tsx                             # React 19 entry point
+│   └── index.css                            # Global styles + responsive breakpoints
+├── netlify.toml                             # CDN headers, compression, routing
+├── vite.config.ts                           # Build + test configuration
+├── Dockerfile                               # Multi-stage production image
+└── .gitattributes                           # LF line endings enforcement
+```
 
-| Role | Entity |
+---
+
+## 3. Technology Stack
+
+### 3.1 Runtime Dependencies
+
+| Package | Version | Purpose |
+|---|---|---|
+| `react` | 19.2.0 | UI framework |
+| `react-dom` | 19.2.0 | DOM renderer |
+| `maplibre-gl` | 5.17.0 | WebGL map engine |
+| `react-icons` | 5.5.0 | Icon library (sidebar) |
+
+### 3.2 Development & Build
+
+| Package | Version | Purpose |
+|---|---|---|
+| TypeScript | 5.9.3 | Static typing (strict mode) |
+| Vite | 7.x | Build tool + dev server |
+| `@vitejs/plugin-react` | — | React fast refresh |
+| Tailwind CSS | 4.1.18 | Utility-first styling |
+| ESLint (flat config) | 9.x | Linting |
+| Prettier | 3.x | Code formatting |
+| Vitest | 4.x | Test runner |
+| `@testing-library/react` | 16.x | Component testing |
+| `jsdom` | — | DOM simulation for tests |
+| Terser | — | Production minification |
+
+### 3.3 Map Tile Provider
+
+CARTO basemaps are served via CDN, require no API key, and are free for internal / low-traffic usage:
+
+| Style | Style JSON URL |
 |---|---|
-| Client | GIGA (UNICEF–ITU) |
-| Developer | MOAI Analytics |
-| Data provider | GIGA / MOAI Analytics |
-| End users | GIGA field analysts, connectivity planning teams |
+| Dark Matter | `https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json` |
+| Positron | `https://basemaps.cartocdn.com/gl/positron-gl-style/style.json` |
+
+> **Note on CORS:** The CARTO Voyager style (`carto.streets`) was removed in v1.1.0 due to CORS errors at zoom levels > 14 on the vector tile CDN endpoint. Dark Matter and Positron are unaffected.
 
 ---
 
-## 3. System Architecture
+## 4. Component Model
 
-### 3.1 Application Type
-
-Single-Page Application (SPA) built with React 19 and TypeScript. All rendering is client-side. There is no backend API, no database, and no server-side logic. All geospatial data is served as static GeoJSON files.
-
-### 3.2 High-Level Architecture
-
-```
-Browser
-  └─ React SPA (MapLibre GL WebGL canvas + React UI overlay)
-       ├─ Authentication gate (localStorage session)
-       ├─ GeoJSON loader (useGeoJSON hook → fetch → validate)
-       ├─ Map engine (MapLibre GL JS — WebGL)
-       └─ UI layer (React components over the map canvas)
-```
-
-### 3.3 Component Hierarchy
+### 4.1 Component Hierarchy
 
 ```
 App.tsx
-  ├─ LoginModal          — authentication gate
-  ├─ InfoModal           — help and documentation
-  └─ MapContainer.tsx    — root map component (owns all state)
-       ├─ LoaderModal                — loading overlay during data fetch
-       ├─ Sidebar                   — layer toggles, priority/K selectors
-       │   ├─ PrioritySelector      — weight level 1–5 per index axis
-       │   └─ KValueSelector        — coverage radius 50/200/400 km
-       ├─ ConnectivityFilter        — multi-section school filter panel
-       │   └─ FilterPanel           — per-status toggle buttons
-       ├─ Slider                    — Index threshold (0–100)
-       ├─ MapControls               — zoom, fit-bounds, style toggle
-       ├─ Tooltip                   — school detail popup on hover
-       ├─ ConnectedSchoolsBanner    — real-time connected school count
-       └─ LogoutConfirmModal        — two-step logout confirmation
+└── MapContainer.tsx                  (all state lives here)
+    ├── LoaderModal.tsx               (full-screen loading overlay)
+    ├── LoginModal.tsx                (auth gate)
+    ├── LogoutConfirmModal.tsx        (two-step logout)
+    ├── InfoModal.tsx                 (in-app user guide)
+    ├── ConnectedSchoolsBanner.tsx    (live connected-school count)
+    ├── Sidebar.tsx                   (layer toggles + weight selectors)
+    │   ├── PrioritySelector.tsx      (Low / Med / High buttons per axis)
+    │   └── KValueSelector.tsx        (K=50 / K=200 / K=400 buttons)
+    ├── Slider.tsx                    (Index Selector threshold, 0–100)
+    ├── ConnectivityFilter.tsx        (connectivity + electricity + education filters)
+    │   └── FilterPanel.tsx           (per-status toggle buttons)
+    └── MapControls.tsx               (zoom, fit-bounds)
 ```
 
-### 3.4 State Management
+### 4.2 Component Responsibilities
 
-The application uses React local state exclusively. There is no global state manager (Redux, Zustand, or similar). All state is co-located in `MapContainer.tsx` and passed down as props to child components.
-
-Key state variables in `MapContainer.tsx`:
-- `layerVisibility` — record of layer IDs to boolean visibility
-- `priorityWeights` — `{cli, soc, acc}` each 1–5
-- `kValue` — `50 | 200 | 400`
-- `filterState` — connectivity, electricity, education level filters
-- `heatThreshold` — number 0–100
-- `mapStyle` — `dark` | `light` (index into `mapStyles[]`)
-- `hoveredSchool` — `SchoolFeature | null`
-- `isLoading` — boolean
-
-### 3.5 Data Flow
-
-```
-1. MapContainer mounts
-2. useGeoJSON fetches each GeoJSON file (fetch API, no external dependencies)
-3. On load complete: isLoading → false, LoaderModal dismissed
-4. MapLibre GL adds sources and layers to WebGL context
-5. User interactions (filter/priority/K changes) re-evaluate layer
-   filter expressions and data-driven style expressions in place —
-   no re-fetch, no re-mount of the map
-```
-
-Filter and style changes are applied via MapLibre GL's runtime API (`map.setFilter()`, `map.setPaintProperty()`), not by re-rendering the React tree. The WebGL canvas is persistent across all interactions.
-
----
-
-## 4. Technology Stack
-
-### 4.1 Runtime Dependencies
-
-| Package | Version | License |
-|---|---|---|
-| `react` | 19.2.0 | MIT |
-| `react-dom` | 19.2.0 | MIT |
-| `maplibre-gl` | 5.17.0 | BSD-2-Clause |
-| `tailwindcss` | 4.1.18 | MIT |
-| `@tailwindcss/postcss` | 4.1.18 | MIT |
-| `postcss` | 8.5.6 | MIT |
-| `autoprefixer` | 10.4.24 | MIT |
-| `react-icons` | 5.5.0 | MIT |
-| `@types/maplibre-gl` | 1.13.2 | MIT |
-
-### 4.2 Development & Build Tools
-
-| Package | Version | License |
-|---|---|---|
-| `typescript` | 5.9.3 | Apache-2.0 |
-| `vite` | 7.2.4 | MIT |
-| `@vitejs/plugin-react` | 5.1.1 | MIT |
-| `@tailwindcss/vite` | 4.1.18 | MIT |
-| `terser` | 5.46.0 | BSD-3-Clause |
-| `eslint` | 9.39.1 | MIT |
-| `typescript-eslint` | 8.46.4 | MIT |
-| `eslint-plugin-react-hooks` | 7.0.1 | MIT |
-| `eslint-plugin-react-refresh` | 0.4.24 | MIT |
-| `eslint-plugin-prettier` | 5.5.5 | MIT |
-| `eslint-config-prettier` | 10.1.8 | MIT |
-| `prettier` | 3.8.1 | MIT |
-| `vitest` | 4.0.18 | MIT |
-| `@testing-library/react` | 16.3.2 | MIT |
-| `@testing-library/jest-dom` | 6.9.1 | MIT |
-| `@testing-library/user-event` | 14.6.1 | MIT |
-| `jsdom` | 28.1.0 | MIT |
-| `@types/react` | 19.2.5 | MIT |
-| `@types/react-dom` | 19.2.3 | MIT |
-| `@types/node` | 24.10.1 | MIT |
-| `globals` | 16.5.0 | MIT |
-
-### 4.3 Runtime Environment Requirements
-
-| Requirement | Minimum |
+| Component | Responsibility |
 |---|---|
-| Node.js | ≥ 18.0.0 (LTS) |
-| npm | ≥ 9.0.0 |
-| Browser | Chrome 90+, Firefox 88+, Safari 14+, Edge 90+ |
-| WebGL | WebGL 1.0 support required (standard on all modern browsers) |
-
-### 4.4 TypeScript Configuration
-
-- **Target:** ES2022
-- **Strict mode:** enabled (includes `strictNullChecks`, `noImplicitAny`, `noUnusedLocals`, `noUnusedParameters`)
-- **Module:** ESNext with bundler module resolution
-- **JSX transform:** `react-jsx` (no React import needed in components)
-- **Project references:** separate configs for app and Node.js (vite.config.ts)
+| `App.tsx` | Auth state via `localStorage`; lazy-imports `MapContainer` to keep initial bundle small |
+| `MapContainer.tsx` | Single source of truth: MapLibre map instance, all layer state, GeoJSON paths, filter state |
+| `Sidebar.tsx` | Renders layer tree with priority selectors; receives callbacks from `MapContainer` |
+| `PrioritySelector.tsx` | Three-button group (Low / Med / High); stateless, driven by props |
+| `KValueSelector.tsx` | Three-button group (50 / 200 / 400); stateless |
+| `Slider.tsx` | Range input `0–100`; debounced via CSS transition; calls `onSliderChange` |
+| `ConnectivityFilter.tsx` | Collapsible filter panel for connectivity, electricity, and education level |
+| `useGeoJSON.ts` | Custom hook: `fetch` → validate → `useState`; exposes `{ data, loading, error, refetch }` |
 
 ---
 
-## 5. Data Layer Specification
+## 5. State Architecture
 
-### 5.1 Data Model
+All application state is centralised in `MapContainer.tsx`. No global store (Redux / Zustand) is used.
 
-All geospatial data is stored as static GeoJSON files served from the `public/data/` directory. Files are loaded at runtime via the browser `fetch` API. No data is sent to any external server.
+### 5.1 Key State Variables
 
-**Coordinate reference system:** WGS 84 (EPSG:4326) for all files.
+```typescript
+// Map instance (ref, not reactive)
+const map = useRef<maplibregl.Map | null>(null);
 
-**GeoJSON structure:**
+// Layer configuration — flattened from AVAILABLE_LAYERS tree
+const [activeLayers, setActiveLayers] = useState<LayerConfig[]>(() =>
+  flattenLayers(AVAILABLE_LAYERS)
+);
+
+// Priority weights (defaults: all Medium)
+const [priorityLevels, setPriorityLevels] = useState({
+  climate: 2,   // 1=Low, 2=Medium, 3=High
+  social: 2,
+  access: 2,
+});
+
+// Sub-index weights (active only when parent = High)
+const [childPriorities, setChildPriorities] = useState({
+  heat: 2, geo: 2, shocks: 2, hydro: 2,   // Climate children
+  poverty: 2, nutritional: 2,               // Social children
+  health: 2, power: 2, road: 2,            // Access children
+});
+
+// Dynamic GeoJSON paths (resolved by generatePriorityPath)
+const [priorityPath, setPriorityPath] = useState(
+  '/data/priority_school/schools_priority_index_cli2-soc2-acc2.geojson'
+);
+const [towersPriorityPath, setTowersPriorityPath] = useState(
+  '/data/priority_tower/optimal_towers_K50_cli2-soc2-acc2_EPSG4326.geojson'
+);
+
+// Tower K-value
+const [towerKValue, setTowerKValue] = useState<50 | 200 | 400>(50);
+
+// Index Selector threshold (0–100)
+const [sliderValue, setSliderValue] = useState<number>(0);
+
+// Filter panels
+const [connectivityFilters, setConnectivityFilters] = useState({
+  connected: true, notConnected: true, unknown: true
+});
+const [electricityFilters, setElectricityFilters] = useState({
+  electricityConnected: true, electricityNotConnected: true, electricityUnknown: true
+});
+const [educationFilters, setEducationFilters] = useState<{ [key: string]: boolean }>({});
+
+// Map styles (index into mapStyles array)
+const [currentMapStyle, setCurrentMapStyle] = useState(0);
+const mapStyles = [
+  'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json',
+  'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json',
+];
+```
+
+### 5.2 TypeScript Interfaces
+
+```typescript
+// geojson.ts — layer configuration used in AVAILABLE_LAYERS and activeLayers
+export interface LayerConfig {
+  id: string;
+  name: string;
+  description: string;
+  color: string;
+  dataPath: string;
+  property: string;         // GeoJSON property used for color/filter
+  visible: boolean;
+  minValue: number;
+  maxValue: number;
+  group?: 'priority' | 'other';
+  layer?: 'school' | 'tower' | 'other';
+  priorityLevel?: 1 | 2 | 3;
+  isPriorityLayer?: boolean;
+  lockedBy?: string;        // ID of priority layer that locked this child
+  parentId?: string;        // ID of parent layer
+  children?: LayerConfig[];
+  isIndependent?: boolean;  // If true, not locked by priority layers
+  abbreviation?: string;    // 3-letter file-naming abbreviation (e.g. 'ext', 'geo')
+  icon?: string;            // Icon identifier string
+}
+```
+
+---
+
+## 6. Priority Index System
+
+### 6.1 Scale
+
+All parent axes and child sub-indices use the same three-level ordinal scale:
+
+| Level | Label | Meaning |
+|---|---|---|
+| `1` | **Low** | This dimension contributes less than average |
+| `2` | **Medium** | Balanced contribution (default) |
+| `3` | **High** | This dimension drives the priority calculation |
+
+### 6.2 Parent Axes
+
+| Axis | UI Label | Code | Sub-index IDs |
+|---|---|---|---|
+| Climate | Climate Index | `cli` | `ext`, `geo`, `sho`, `hyd` |
+| Social | Social Index | `soc` | `pov`, `nut` |
+| Accessibility | Accessibility Index | `acc` | `hea`, `pow`, `roa` |
+
+### 6.3 Sub-indices
+
+| Sub-index | Code | GeoJSON Property | Description |
+|---|---|---|---|
+| Extreme Heat | `ext` | `HEAT_IDX` | Heat-stress conditions |
+| Geological Risk | `geo` | `GEO_IDX` | Landslide and seismic hazards |
+| Shocks | `sho` | `SHOCK_IDX` | Cyclone and wildfire exposure |
+| Hydro-climatic Risk | `hyd` | `HYDRO_IDX` | Flood, rainfall, drought |
+| Poverty | `pov` | `POVERTY_IDX` | Socio-economic vulnerability |
+| Nutritional | `nut` | `NUTRI_IDX` | Child malnutrition prevalence |
+| Health | `hea` | `HEALTH_IDX` | Proximity to healthcare facilities |
+| Power | `pow` | `POWER_IDX` | Proximity to power grid |
+| Road | `roa` | `ACCESS_IDX` | Road network connectivity |
+
+### 6.4 Color Gradient
+
+Scores (0–100) are visualised with a continuous interpolated gradient:
+
+| Score | Hex | Visual |
+|---|---|---|
+| 0 | `#7CCF35` | Green — low priority |
+| 25 | `#FFDF20` | Yellow |
+| 50 | `#FF8904` | Orange |
+| 75 | `#E7180B` | Red |
+| 100 | `#9F0712` | Dark red — highest priority |
+
+Implemented as a MapLibre expression:
+
+```javascript
+const getColorExpression = (property: string) => [
+  'interpolate', ['linear'],
+  ['coalesce', ['get', property], 0],
+  0,   '#7CCF35',
+  25,  '#FFDF20',
+  50,  '#FF8904',
+  75,  '#E7180B',
+  100, '#9F0712',
+];
+```
+
+---
+
+## 7. GeoJSON File Naming Convention
+
+### 7.1 School Priority Files
+
+```
+public/data/priority_school/schools_priority_index_{combination}.geojson
+```
+
+### 7.2 Tower Placement Files
+
+```
+public/data/priority_tower/optimal_towers_K{k}_{combination}_EPSG4326.geojson
+```
+
+`{k}` is one of `50`, `200`, or `400` — representing the **total number of towers to install** across Mozambique, not a coverage radius.
+
+### 7.3 Combination String Format
+
+The combination string encodes all active weights using a `-` separator between every segment:
+
+**Base (parent axes only):**
+```
+cli{w}-soc{w}-acc{w}
+```
+
+**With sub-indices (appended when the parent is High = 3):**
+```
+cli3-soc2-acc2-ext{w}-geo{w}-sho{w}-hyd{w}   ← Climate = High
+cli2-soc3-acc2-pov{w}-nut{w}                  ← Social = High
+cli2-soc2-acc3-hea{w}-pow{w}-roa{w}           ← Access = High
+```
+
+Where `{w}` is `1`, `2`, or `3`.
+
+### 7.4 Example Filenames
+
+| Configuration | School File |
+|---|---|
+| All Medium (default) | `schools_priority_index_cli2-soc2-acc2.geojson` |
+| Social = High | `schools_priority_index_cli2-soc3-acc2-pov2-nut2.geojson` |
+| Access = High | `schools_priority_index_cli2-soc2-acc3-hea2-pow2-roa2.geojson` |
+| Climate = High | `schools_priority_index_cli3-soc2-acc2-ext2-geo2-sho2-hyd2.geojson` |
+| Climate = High + Extreme Heat child = High | `schools_priority_index_cli3-soc2-acc2-ext3-geo2-sho2-hyd2.geojson` |
+
+Same structure for tower files, prefixed with `optimal_towers_K{50|200|400}_`.
+
+---
+
+## 8. Layer Hierarchy and Constraints
+
+### 8.1 Layer Tree
+
+```
+Priority Group (mutually exclusive with Secondary Group)
+├── Priority School Index        (isPriorityLayer: true, layer: 'school')
+└── Optimal Tower Network        (isPriorityLayer: true, layer: 'tower')
+
+Secondary Group (visible when no priority layer is active)
+├── Climate Index                (group: 'other', layer: 'school')
+│   ├── Extreme Heat             (child, abbreviation: 'ext')
+│   ├── Geological Risk          (child, abbreviation: 'geo')
+│   ├── Shocks Index             (child, abbreviation: 'sho')
+│   └── Hydro-climatic Risk      (child, abbreviation: 'hyd')
+├── Social Index                 (group: 'other', layer: 'school')
+│   ├── Poverty Index            (child, abbreviation: 'pov')
+│   └── Nutritional Index        (child, abbreviation: 'nut')
+├── Accessibility Index          (group: 'other', layer: 'school')
+│   ├── Health Index             (child, abbreviation: 'hea')
+│   ├── Power Index              (child, abbreviation: 'pow')
+│   └── Road Accessibility       (child, abbreviation: 'roa')
+└── Existing Towers              (isIndependent: true, layer: 'tower')
+```
+
+### 8.2 Parent Constraint (Exclusive High)
+
+Only **one** parent axis can be set to High at a time. Setting a second axis to High automatically resets the previous one to Medium. The same rule applies to Low.
+
+Enforced inside the `setPriorityLevels` updater:
+
+```typescript
+const handlePriorityLevelChange = (layerId: string, level: 1 | 2 | 3) => {
+  setPriorityLevels(prev => {
+    const newLevels = { ...prev };
+    const axisMap = { 'climate-index': 'climate', 'social-index': 'social',
+                      'accessibility-index': 'access' };
+    const axis = axisMap[layerId];
+    if (!axis) return prev;
+
+    // Exclusive High: reset any other axis at High to Medium
+    if (level === 3) {
+      for (const key of Object.keys(newLevels)) {
+        if (key !== axis && newLevels[key as keyof typeof newLevels] === 3)
+          newLevels[key as keyof typeof newLevels] = 2;
+      }
+    }
+    // Exclusive Low: same rule
+    if (level === 1) {
+      for (const key of Object.keys(newLevels)) {
+        if (key !== axis && newLevels[key as keyof typeof newLevels] === 1)
+          newLevels[key as keyof typeof newLevels] = 2;
+      }
+    }
+    newLevels[axis as keyof typeof newLevels] = level;
+    return newLevels;
+  });
+};
+```
+
+### 8.3 Child Constraint (Exclusive High per Sibling Group)
+
+Sub-indices are only editable when their parent axis is set to High. Within each sibling group, at most **one** child can be High (and at most one can be Low).
+
+Setting a child to High resets any sibling that was previously High to Medium. Sibling groups:
+
+| Parent | Siblings |
+|---|---|
+| Climate | `heat`, `geo`, `shocks`, `hydro` |
+| Social | `poverty`, `nutritional` |
+| Access | `health`, `power`, `road` |
+
+### 8.4 Sub-index Visibility
+
+Child layers appear in the Sidebar only when their parent's `priorityLevel` equals `3`. This is evaluated in `Sidebar.tsx` by checking `priorityLevels[axis] === 3`.
+
+---
+
+## 9. File Selection Algorithm
+
+`generatePriorityPath` is a `useCallback` with no dependencies — it is a pure function memoised once at mount:
+
+```typescript
+const generatePriorityPath = useCallback(
+  (
+    climate: number, social: number, access: number,
+    type: 'schools' | 'towers',
+    kValue: 50 | 200 | 400 = 50,
+    childPriorities?: {
+      heat?: number; geo?: number; shocks?: number; hydro?: number;
+      poverty?: number; nutritional?: number;
+      health?: number; power?: number; road?: number;
+    }
+  ): string => {
+
+    const buildCombination = (prefix?: string) => {
+      let parts = `cli${climate}-soc${social}-acc${access}`;
+
+      if (climate === 3 && childPriorities) {
+        parts += `-ext${childPriorities.heat || 2}`
+               + `-geo${childPriorities.geo || 2}`
+               + `-sho${childPriorities.shocks || 2}`
+               + `-hyd${childPriorities.hydro || 2}`;
+      }
+      if (social === 3 && childPriorities) {
+        parts += `-pov${childPriorities.poverty || 2}`
+               + `-nut${childPriorities.nutritional || 2}`;
+      }
+      if (access === 3 && childPriorities) {
+        parts += `-hea${childPriorities.health || 2}`
+               + `-pow${childPriorities.power || 2}`
+               + `-roa${childPriorities.road || 2}`;
+      }
+      return prefix ? `${prefix}_${parts}` : parts;
+    };
+
+    if (type === 'schools') {
+      const combo = buildCombination();
+      return AVAILABLE_PRIORITY_FILES.includes(combo)
+        ? `/data/priority_school/schools_priority_index_${combo}.geojson`
+        : '/data/priority_school/schools_priority_index_cli2-soc2-acc2.geojson';
+    } else {
+      const combo = buildCombination(`K${kValue}`);
+      return AVAILABLE_TOWER_PRIORITY_FILES.includes(combo)
+        ? `/data/priority_tower/optimal_towers_${combo}_EPSG4326.geojson`
+        : `/data/priority_tower/optimal_towers_K${kValue}_cli2-soc2-acc2_EPSG4326.geojson`;
+    }
+  },
+  []
+);
+```
+
+The `AVAILABLE_PRIORITY_FILES` and `AVAILABLE_TOWER_PRIORITY_FILES` arrays serve as an allow-list. Any combination not in the list falls back to the default `cli2-soc2-acc2` file, preventing 404 errors when a weight combination has no pre-computed file.
+
+---
+
+## 10. Data Loading Strategy
+
+Each static GeoJSON file is fetched independently via the `useGeoJSON` hook. Multiple hook instances run in parallel:
+
+```typescript
+// Six parallel fetches at mount
+const { data: climateData }   = useGeoJSON('/data/schools_climate_index.geojson');
+const { data: socialData }    = useGeoJSON('/data/schools_social_index.geojson');
+const { data: accessData }    = useGeoJSON('/data/schools_access_index.geojson');
+const { data: towersExistingData } = useGeoJSON('/data/towers_existing.geojson');
+
+// These two change dynamically when priority weights change:
+const { data: priorityData }      = useGeoJSON(priorityPath);
+const { data: towersOptimalData } = useGeoJSON(towersPriorityPath);
+```
+
+### 10.1 useGeoJSON Hook
+
+```typescript
+const useGeoJSON = (url: string): UseGeoJSONReturn => {
+  const [data, setData]     = useState<SchoolsGeoJSON | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError]   = useState<string | null>(null);
+
+  const fetchData = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+    const geojson: SchoolsGeoJSON = await response.json();
+    if (geojson.type !== 'FeatureCollection' || !Array.isArray(geojson.features))
+      throw new Error('Invalid GeoJSON structure');
+
+    setData(geojson);
+  }, [url]);
+
+  useEffect(() => { if (url) fetchData(); }, [fetchData, url]);
+
+  return { data, loading, error, refetch: fetchData };
+};
+```
+
+Content-type validation accepts `application/json`, `application/geo+json`, and `text/plain` to handle CDN variations.
+
+---
+
+## 11. Map Rendering Pipeline
+
+### 11.1 Initialisation
+
+MapLibre GL is initialised inside a `useEffect` that fires once after mount. The map container is a `useRef<HTMLDivElement>`:
+
+```typescript
+map.current = new maplibregl.Map({
+  container: mapContainer.current,
+  style: mapStyles[0],           // dark-matter by default
+  center: [35.0, -17.0],         // Mozambique centroid
+  zoom: 5.5,
+  minZoom: 3,
+  maxZoom: 18,
+  attributionControl: false,
+});
+```
+
+### 11.2 School Symbol Layer
+
+Schools are rendered as a `symbol` layer using an SDF house icon loaded via `map.loadImage`:
+
+```typescript
+map.addLayer({
+  id: `${layerId}-layer`,
+  type: 'symbol',
+  source: layerId,
+  layout: {
+    'icon-image': 'house-icon',
+    'icon-size': ['interpolate', ['linear'], ['zoom'], 5, 0.3, 12, 0.6],
+    'icon-allow-overlap': true,
+  },
+  paint: {
+    'icon-color': getColorExpression(layer.property),
+    'icon-opacity': 0.9,
+  },
+});
+```
+
+Color is driven by `getColorExpression(property)` which returns the five-stop `interpolate → linear` expression described in §6.4.
+
+### 11.3 Tower Symbol Layers
+
+- **Existing towers:** SVG pin icon, fixed white color, scaled by zoom.
+- **Optimal towers:** Same SVG icon in a distinct accent color; the `PriorityIDX_tower_100` property drives opacity/size expression.
+
+### 11.4 Style Switching
+
+When the user toggles the base map style, all data sources and layers are re-added after the new style loads:
+
+```typescript
+map.current.setStyle(mapStyles[newStyleIndex]);
+map.current.once('styledata', () => {
+  // Re-add all icons, sources, and layers
+  reloadAllLayers();
+});
+```
+
+---
+
+## 12. Client-side Filtering
+
+All filtering operates on already-loaded GeoJSON data via MapLibre expressions. No network request is made when a filter changes.
+
+### 12.1 Index Selector (Threshold Slider)
+
+Applied as a `>=` numeric filter on the active layer's `property` field:
+
+```javascript
+map.setFilter(`${layerId}-layer`, [
+  'all',
+  ['has', layer.property],
+  ['>=', ['get', layer.property], sliderValue],
+]);
+```
+
+Tower layers (`existing-towers`, `optimal-tower-network`) are exempt from the slider filter.
+
+### 12.2 Composite Filter (Connectivity + Electricity + Education + Slider)
+
+All active filter dimensions are combined with `all` (AND logic). Each dimension uses `any` (OR logic) internally:
+
+```javascript
+// Composed filter structure
+const finalFilter = [
+  'all',
+  // Slider threshold
+  ['all', ['has', property], ['>=', ['coalesce', ['get', property], 0], sliderValue]],
+  // Connectivity (OR across selected statuses)
+  ['any',
+    ['==', ['get', 'connectivity'], 'Yes'],
+    ['==', ['get', 'connectivity'], 'No'],
+  ],
+  // Electricity
+  ['any',
+    ['==', ['get', 'electricity_availability'], 'Yes'],
+  ],
+  // Education level
+  ['any',
+    ['==', ['get', 'education_level'], 'primary'],
+    ['==', ['get', 'education_level'], 'secondary'],
+  ],
+];
+map.setFilter(`${layerId}-layer`, finalFilter);
+```
+
+If **no** options are selected for a dimension, that dimension is omitted from the filter entirely (show all).
+
+### 12.3 Tower Coverage Masking
+
+When the Optimal Tower Network is visible and covered-school IDs have been computed (via Haversine distance), uncovered schools in the Priority School Index layer are hidden:
+
+```javascript
+const notCoveredCondition = [
+  '!', ['in', ['get', 'school_id_giga'], ['literal', coveredIdArray]]
+];
+finalFilter = ['all', ...allFilterConditions, notCoveredCondition];
+```
+
+---
+
+## 13. Data Schema
+
+### 13.1 GeoJSON Structure
+
+All files follow standard GeoJSON FeatureCollection with CRS annotation:
+
 ```json
 {
   "type": "FeatureCollection",
+  "name": "schools_priority_index_cli2-soc2-acc2",
   "crs": {
     "type": "name",
     "properties": { "name": "urn:ogc:def:crs:OGC:1.3:CRS84" }
@@ -219,607 +702,217 @@ All geospatial data is stored as static GeoJSON files served from the `public/da
 }
 ```
 
-### 5.2 Base Layer Files
+### 13.2 School Feature Properties
 
-All geometries are `Point` (WGS 84 / EPSG:4326).
-
-| File | Size | Description |
-|---|---|---|
-| `schools_climate_index.geojson` | ~6.3 MB | Extreme heat & climate risk per school |
-| `schools_social_index.geojson` | ~6.2 MB | Social vulnerability index per school |
-| `schools_access_index.geojson` | ~6.4 MB | Infrastructure access index per school |
-| `towers_existing.geojson` | ~2.3 MB | Existing telecom tower locations |
-
-### 5.3 School Feature Properties Schema
-
-Each school point feature exposes the following properties (exact field names as read by the frontend):
-
-**Categorical / filter fields:**
-
-| Property | Type | Values |
-|---|---|---|
-| `connectivity` | string | `"Yes"` \| `"No"` \| `"Unknown"` |
-| `electricity_availability` | string | `"Yes"` \| `"No"` \| null/other |
-| `education_level` | string | `"Primary"`, `"Primary and Secondary"`, etc. |
-| `school_id_giga` | string | GIGA global school identifier |
-
-**Numeric index fields (normalized 0–100):**
-
-| Property | Description | Layer |
-|---|---|---|
-| `PRIORITY_IDX` | Composite priority score | Priority school layer |
-| `CLIM_IDX` | Climate axis composite | Climate index layer |
-| `HEAT_IDX` | Extreme heat sub-index | Heat index child layer |
-| `GEO_IDX` | Geological risk sub-index | Geo index child layer |
-| `SHOCK_IDX` | Climate shocks sub-index | Shocks index child layer |
-| `HYDRO_IDX` | Hydrological risk sub-index | Hydro index child layer |
-| `SOCIAL_IDX` | Social axis composite | Social index layer |
-| `POVERTY_IDX` | Poverty sub-index | Poverty index child layer |
-| `NUTRI_IDX` | Nutritional vulnerability sub-index | Nutritional index child layer |
-| `ACCESS_IDX` | Infrastructure access composite | Access index layer |
-| `HEALTH_IDX` | Health access sub-index | Health index child layer |
-| `ROAD_IDX` | Road infrastructure sub-index | Road index child layer |
-
-The Index Selector slider filters any active layer by `['>=', ['get', layer.property], threshold]`.
-
-### 5.4 Priority Index Methodology
-
-The Priority Index (`PIschool_100`) is a weighted composite of three primary axes:
-
-- **Climate (`cli`)** — Extreme heat exposure, climate vulnerability
-- **Social (`soc`)** — Population density, poverty rate, nutritional status
-- **Access (`acc`)** — Road infrastructure, power grid distance, geographic isolation
-
-Each axis is assigned a weight level from 1 to 5 by the user via `PrioritySelector`. The corresponding pre-computed GeoJSON file for that weight combination is loaded and displayed. The 8 school priority variants represent the most analytically relevant weight combinations identified by GIGA.
-
-Extended variants include sub-index breakdowns for: extreme heat (`hea`), geological (`geo`), shocks (`sho`), hydrology (`hyd`), poverty (`pov`), nutrition (`nut`), health (`hea`), road access (`roa`), power infrastructure (`pow`).
-
-### 5.5 Tower Network Optimization
-
-Optimal tower placement files represent the minimum set of tower locations that maximise school coverage for a fixed **total number of towers** K:
-
-- **K=50** — Optimal placement for exactly 50 towers to install
-- **K=200** — Optimal placement for exactly 200 towers to install
-- **K=400** — Optimal placement for exactly 400 towers to install
-
-K is **not** a coverage radius — it is the budget constraint (total towers). The optimisation algorithm selects locations that collectively cover the maximum number of high-priority schools given that tower budget.
-
-The 27 tower variants (9 per K-value) correspond to the same weight combinations as the school priority layers.
-
-**Filename pattern:** `optimal_towers_K{50|200|400}_{weights}_EPSG4326.geojson`
-
-**Tower feature properties:**
-
-| Property | Type | Description |
-|---|---|---|
-| `covered_count` | number | Cumulative schools covered up to and including this tower (last feature = total) |
-| `covered_score_sum` | number | Cumulative priority score sum of all covered schools |
-| `R_m` | number | Coverage radius in metres for this tower |
-| `PriorityIDX_tower_100` | number | Priority score of this tower location (0–100) |
-
----
-
-## 6. Feature Specifications
-
-### 6.1 Map Engine
-
-- **Library:** MapLibre GL JS 5.17.0 (open-source fork of Mapbox GL JS)
-- **Renderer:** WebGL (hardware-accelerated)
-- **Base style:** `dark-matter` (CARTO) — fixed for this demo delivery. Style toggle (`dark-matter` ↔ `positron`) is implemented in `MapControls` but disabled in the UI for this release.
-- **Tile source:** CARTO free vector tiles (`basemaps.cartocdn.com`) — no API key required, CDN-hosted, requires internet access
-- **Available styles:** `dark-matter` (default dark) / `positron` (clean light). The `voyager` (streets) style was removed due to CORS restrictions on the `carto.streets` tileset at high zoom levels.
-- **Camera:** Center on Mozambique at application load, fit-bounds control available
-- **Interactions:** Pan, zoom (wheel/pinch), click for tooltip lock
-
-### 6.2 Priority Index System
-
-The user selects a weight level (1–5) for each of the three axes (Climate, Social, Access) via `PrioritySelector` components in the sidebar. The application dynamically loads the corresponding pre-computed GeoJSON file matching the selected weight combination.
-
-**File selection algorithm** (`getPriorityPath` in `MapContainer.tsx`):
-
-```
-combination = "cli{C}_soc{S}_acc{A}"
-if C == 5: combination += "_hea{heat}_geo{geo}_sho{shocks}_hyd{hydro}"
-if S == 5: combination += "_pov{poverty}_nut{nutritional}"
-if A == 5: combination += "_hea{health}_pow{power}_roa{road}"
-
-if combination ∈ AVAILABLE_PRIORITY_FILES:
-  path = /data/priority_school/schools_priority_index_{combination}.geojson
-else:
-  fallback → schools_priority_index_cli3_soc3_acc3.geojson
-```
-
-Sub-index child weights default to 3 unless explicitly set by the user. The same combination string is used for tower files, prefixed with `K{value}_` and suffixed with `_EPSG4326`.
-
-**Color gradient** (MapLibre `interpolate` expression on the layer's index property):
-
-| Index value | Color |
-|---|---|
-| 0 | `#7CCF35` (green) |
-| 25 | `#FFDF20` (yellow) |
-| 50 | `#FF8904` (orange) |
-| 75 | `#E7180B` (red) |
-| 100 | `#9F0712` (dark red) |
-
-Circle radius scales with zoom: 0.5 px at zoom 1 → 8.5 px at zoom 20.
-
-### 6.3 Tower Network Optimization
-
-The user selects a K-value (50/200/400) via the `KValueSelector`. Combined with the active priority weight combination, the application loads the corresponding optimal tower placement file. Towers are rendered as SVG icons on the map. Coverage radius circles are displayed and shows new schools connected.
-
-### 6.4 Filter System
-
-`ConnectivityFilter` provides three independent filter sections applied via `map.setFilter()`. No data re-fetch is required. All combinations are supported simultaneously.
-
-| Filter | GeoJSON property | Values |
-|---|---|---|
-| Connectivity status | `connectivity` | `"Yes"` / `"No"` / `"Unknown"` (multi-select OR) |
-| Electricity availability | `electricity_availability` | `"Yes"` / `"No"` / null-or-other (multi-select OR) |
-| Education level | `education_level` | `"Primary"` / `"Primary and Secondary"` / other (multi-select OR) |
-
-
-### 6.5 Layer Management
-
-The `Sidebar` component exposes toggles for:
-- Each base layer (Climate, Social, Access indices)
-- Existing towers layer
-- Priority school layer (controlled by weight selectors)
-- Priority tower layer (controlled by K-value selector)
-
-Layers are organized with parent-child hierarchy for grouped toggling (e.g., toggling the "Priority" parent hides both the school and tower priority layers).
-
-### 6.6 Index Selector (Threshold Slider)
-
-The `Slider` component (`range 0–100, step 1`) controls a minimum index threshold. Any active index layer whose property value is below the threshold is hidden from the map.
-
-**MapLibre filter expression applied per layer:**
-
-```js
-['all',
-  ['has', layerProperty],               // feature has the field
-  ['>=', ['get', layerProperty], value] // value ≥ threshold
-]
-```
-
-Where `layerProperty` is the index field for that layer (e.g., `PRIORITY_IDX`, `CLIM_IDX`, `SOCIAL_IDX`, `ACCESS_IDX`). The slider label reads "Index Selector" — it is not specific to heat index.
-
-### 6.7 School Detail Tooltip
-
-**Not implemented in this delivery.** School detail pop-ups on hover/click are planned for a future version. The `Tooltip` component shell is present in the codebase as a structural placeholder.
-
-### 6.8 Connected Schools Banner
-
-`ConnectedSchoolsBanner` displays the total number of schools covered by the currently active optimal tower network. The count is read from the **last feature** of the active `towersOptimalData` GeoJSON (`properties.covered_count`), which stores the cumulative total. The banner is shown only when both priority layers (schools + towers) are simultaneously visible and loaded.
-
-The scoring average displayed is computed as `covered_score_sum / covered_count`, where both fields are stored on the same last feature.
-
-### 6.9 Authentication
-
-Access to the application is controlled by a login gate (`LoginModal`). Credentials are validated client-side. The session is persisted in `localStorage` under keys `giga-auth` and `giga-user`. Logout is confirmed via `LogoutConfirmModal`.
-
-**Important:** This is a demo-grade authentication mechanism suitable for a restricted internal tool. See Section 8 (Security Assessment) for a full discussion.
-
----
-
-## 7. Performance Specifications
-
-### 7.1 Build Output
-
-| Chunk | Contents | Purpose |
-|---|---|---|
-| `vendor.[hash].js` | React 19, React DOM | Framework runtime, long-term cache |
-| `maplibre.[hash].js` | MapLibre GL JS | Map engine, long-term cache |
-| `index.[hash].js` | Application code | Main bundle |
-| `index.[hash].css` | Compiled Tailwind + custom styles | Stylesheet |
-
-- Minifier: Terser (production) / esbuild (development)
-- `console.log` and `debugger` statements stripped from production bundles
-- Source maps disabled in production
-- Build time: ~9–10 seconds on mid-range hardware
-
-### 7.2 Static Asset Sizes
-
-Total GeoJSON data payload: ~46 MB (39 files). Files are loaded on demand as the user activates layers — not all at startup. Base layers (~21 MB) are loaded at initialization. Priority layers are deferred until selected.
-
-### 7.3 Rendering Performance
-
-WebGL rendering via MapLibre GL JS provides hardware-accelerated tile and vector layer rendering at 60 fps on supported hardware. Performance degrades gracefully to 30 fps on lower-end devices.
-
-No React re-renders are triggered by pan, zoom, or hover events — all interactions are handled within the MapLibre GL canvas context. React re-renders are only triggered by filter changes and layer visibility toggles.
-
-### 7.4 Responsive Design Breakpoints
-
-| Breakpoint | Target |
-|---|---|
-| 1920px | Large desktop / presentation display |
-| 1366px | Standard laptop |
-| 1024px | Tablet landscape / small laptop |
-| 768px | Tablet portrait |
-| 480px | Large phone landscape |
-| 360px | Small phone portrait |
-
-The map canvas is full-viewport. UI panels (sidebar, filters) are collapsible on smaller screens.
-
----
-
-## 8. Security Assessment
-
-### 8.1 Authentication Model
-
-The application implements client-side authentication using hardcoded credentials compared in the browser. This model is appropriate for a **restricted internal tool** that is:
-- Protected from public discovery via `noindex, nofollow` meta tag
-- Not linked from any public web page
-- Used by a small, known group of internal GIGA analysts
-
-**Risk classification:** Low — for this use case and data sensitivity level.
-
-**Credentials:** Default credentials (`admin` / `giga2026`) are defined in `LoginModal.tsx` and documented in `README.md`. These should be changed before sharing the deployment URL with a broader audience.
-
-### 8.2 Data Exposure
-
-All application data (GeoJSON files) is served as static public assets. Anyone with the application URL can access the data directly via known file paths (e.g., `/data/schools_climate_index.geojson`) without authenticating.
-
-**Risk classification:** Low — the data contains school infrastructure indices, not personally identifiable information (PII). School names and locations are not sensitive under standard data protection regulations.
-
-**No personal data is collected.** The application does not:
-- Track users or collect analytics
-- Store cookies (session stored in `localStorage` only)
-- Transmit any data to a backend server
-- Log or retain any user activity
-
-### 8.3 Production Hardening Applied
-
-| Measure | Status |
-|---|---|
-| `noindex, nofollow` meta tag | Applied |
-| Source maps disabled in production | Applied |
-| `console.log` / `debugger` removed | Applied (Terser) |
-| No external analytics or tracking scripts | Confirmed |
-| No exposed API keys in source | Confirmed |
-| TypeScript strict mode (no implicit `any`) | Applied |
-
-### 8.4 Threat Model
-
-| Threat | Likelihood | Impact | Mitigation |
+| Field | Type | Values | Description |
 |---|---|---|---|
-| Unauthorized access | Medium | Low | Login gate + noindex |
-| Direct GeoJSON access | High | Low | Non-PII data (infrastructure indices) |
-| XSS via tooltip | Low | Medium | React JSX escaping; no `dangerouslySetInnerHTML` |
-| Credential brute force | Low | Low | Demo env, no rate limiting needed |
-| Source disclosure | Low | Low | Source maps off; bundle minified |
+| `School Name` | string | — | Official school name |
+| `School Giga ID` | string | UUID | Unique GIGA identifier |
+| `Longitude` | number | — | WGS84 longitude |
+| `Latitude` | number | — | WGS84 latitude |
+| `Education Level` | string | primary / secondary / tertiary | School type |
+| `Country ISO3 Code` | string | `MOZ` | ISO 3166-1 alpha-3 |
+| `connectivity` | string | Yes / No / Unknown | Internet connectivity status |
+| `electricity_availability` | string | Yes / No | Grid connection |
+| `PRIORITY_IDX` | number | 0–100 | Composite priority score |
+| `CLIM_IDX` | number | 0–100 | Climate composite sub-score |
+| `SOC_IDX` | number | 0–100 | Social composite sub-score |
+| `ACC_IDX` | number | 0–100 | Accessibility composite sub-score |
+| `HEAT_IDX` | number | 0–100 | Extreme heat index |
+| `GEO_IDX` | number | 0–100 | Geological risk index |
+| `SHOCK_IDX` | number | 0–100 | Cyclone / wildfire exposure |
+| `HYDRO_IDX` | number | 0–100 | Flood / drought index |
+| `POVERTY_IDX` | number | 0–100 | Socio-economic vulnerability |
+| `NUTRI_IDX` | number | 0–100 | Nutritional vulnerability |
+| `HEALTH_IDX` | number | 0–100 | Healthcare proximity |
+| `POWER_IDX` | number | 0–100 | Power grid proximity |
+| `HeatIDX_school_100` | number | 0–100 | Legacy extreme heat field |
 
-### 8.5 Recommendations for Production Hardening
+### 13.3 Tower Feature Properties (Optimal)
 
-If the scope of the tool expands (more users, more sensitive data, public-facing deployment), the following measures are recommended:
-
-1. Move authentication to a backend service with hashed passwords and session tokens
-2. Add HTTP security headers: `Content-Security-Policy`, `X-Frame-Options`, `X-Content-Type-Options`
-3. Enforce HTTPS at the server/CDN level
-4. Add access logging and monitoring
-5. Implement proper session expiration
+| Field | Type | Description |
+|---|---|---|
+| `cluster_id` | number | K-means cluster identifier |
+| `num_schools` | number | Schools within Haversine coverage radius |
+| `PriorityIDX_tower_100` | number | Aggregate priority of covered schools (0–100) |
 
 ---
 
-## 9. Quality Assurance
+## 14. Performance Optimizations
 
-### 9.1 Test Suite
+### 14.1 Bundle Size
 
-| File | Tests | Coverage |
-|---|---|---|
-| `App.test.tsx` | 4 | Auth flow, login/logout, localStorage |
-| `useGeoJSON.test.ts` | 7 | Fetch, validation, HTTP errors, refetch |
-| `LoginModal.test.tsx` | 4 | Render, inputs, form submit, close |
-| `Slider.test.tsx` | 4 | Render, input change, callback, min/max |
-| `PrioritySelector.test.tsx` | 3 | Render, level selection, onChange |
-| `KValueSelector.test.tsx` | 2 | Render, K-value onChange |
-| `LoaderModal.test.tsx` | 3 | Open/closed states, spinner presence |
-| **Total** | **27** | **27/27 passing** |
+Vite splits the bundle into three chunks to maximise parallel loading and cache reuse:
 
-Framework: Vitest 4.0.18 with jsdom environment. Coverage provider: v8 with lcov output.
+```typescript
+// vite.config.ts
+rollupOptions: {
+  output: {
+    manualChunks: {
+      vendor: ['react', 'react-dom'],    // ~45 KB gzipped
+      maplibre: ['maplibre-gl'],         // ~267 KB gzipped (WebGL engine, unavoidable)
+    },
+  },
+},
+```
 
-### 9.2 Static Analysis
+MapLibre GL JS is inherently large (~1 MB raw) because it bundles the entire WebGL rendering engine. The gzipped size (~267 KB) is acceptable for a geospatial application; this is a fundamental constraint of client-side WebGL mapping.
 
-| Check | Configuration | Result |
-|---|---|---|
-| TypeScript (`tsc -b --noEmit`) | Strict mode, ES2022 target | 0 errors |
-| ESLint (`eslint . --max-warnings 40`) | Flat config, TS + React Hooks + Prettier | 0 errors, 35 warnings |
-| Prettier (`prettier --check`) | Print width 100, single quotes, LF | All files formatted |
+### 14.2 GeoJSON Compression
 
-The 35 ESLint warnings are accepted as-is (primarily `@typescript-eslint/no-explicit-any` in MapLibre type-bridging code and `react-hooks/exhaustive-deps` in intentional stable-ref effects). The `--max-warnings 40` threshold enforces the error level — new warnings above the baseline will fail CI.
+`netlify.toml` sets `Content-Type: application/json` for all `.geojson` files, which triggers Netlify CDN's automatic gzip + Brotli compression:
 
-### 9.3 Code Quality Gates
+```toml
+[[headers]]
+  for = "/data/priority_school/*.geojson"
+  [headers.values]
+    Content-Type  = "application/json; charset=utf-8"
+    Cache-Control = "public, max-age=86400, stale-while-revalidate=604800"
+```
 
-The following must pass before any merge to `master`:
+Result: ~46 MB of raw GeoJSON served as ~14 MB across the wire (~70% reduction).
 
-```bash
-npm run typecheck        # 0 TypeScript errors
-npm run lint             # 0 ESLint errors
-npm run format:check     # All files Prettier-formatted
-npm test                 # 27/27 tests passing
-npm run build            # Production build succeeds
+### 14.3 Caching Strategy
+
+`Cache-Control: max-age=86400` (1 day fresh) with `stale-while-revalidate=604800` (serve stale for up to 7 days while revalidating in background). Priority files are pre-computed and static — long cache TTLs are safe.
+
+### 14.4 Initial Load
+
+`App.tsx` lazy-imports `MapContainer` so the auth modal renders immediately without waiting for the full map bundle:
+
+```typescript
+const MapContainer = lazy(() => import('./components/Map/MapContainer'));
 ```
 
 ---
 
-## 10. Deployment Specifications
+## 15. Security
 
-### 10.1 Netlify (Current Production)
-
-| Property | Value |
+| Measure | Detail |
 |---|---|
-| Platform | Netlify |
-| Live URL | https://moai-giga.netlify.app/ |
-| Config file | `netlify.toml` |
-| Build command | `npm run build` |
-| Publish directory | `dist/` |
-| Branch | `master` (auto-deploy on push) |
-| Node.js version | 18.x (Netlify default) |
+| Authentication gate | Login modal with `localStorage` session. Demo credentials: `admin / giga2026`. **Not suitable for sensitive data production environments.** |
+| Robot exclusion | `<meta name="robots" content="noindex, nofollow">` in `index.html` |
+| Source map suppression | `build.sourcemap: false` in production — source code not exposed in browser devtools |
+| Console removal | `terserOptions.compress.drop_console: true` — no debug output in production bundle |
+| `X-Frame-Options: DENY` | Prevents iframe embedding (clickjacking) |
+| `X-Content-Type-Options: nosniff` | Prevents MIME-type sniffing |
+| `Referrer-Policy: strict-origin-when-cross-origin` | Limits referrer leakage |
+| `Permissions-Policy` | Disables geolocation, microphone, and camera access |
+| No API keys | CARTO free tier requires no credentials; no secrets in the codebase |
 
-No environment variables are required. The application has no runtime configuration.
+**Threat model boundary:** This is an internal decision-support tool. The login gate prevents casual access but is not a cryptographic authentication mechanism. For a multi-user production deployment with PII or restricted data, replace `localStorage` auth with an OAuth 2.0 / OIDC provider.
 
-**netlify.toml configures:**
-- SPA routing redirect (`/* → /index.html`)
-- GeoJSON `Content-Type: application/json` — triggers automatic gzip + Brotli compression on Netlify's CDN (~70% size reduction: ~46 MB → ~14 MB transferred)
-- `Cache-Control: max-age=86400, stale-while-revalidate=604800` for all GeoJSON files
-- Security headers: `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`
+---
 
-### 10.2 Docker
+## 16. Deployment
 
-A multi-stage Dockerfile is provided for containerized deployment:
+### 16.1 Netlify (Primary)
 
+Automatic deployment from the `master` branch. Full `netlify.toml`:
+
+```toml
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[[redirects]]
+  from = "/*"
+  to   = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/data/*.geojson"
+  [headers.values]
+    Content-Type  = "application/json; charset=utf-8"
+    Cache-Control = "public, max-age=86400, stale-while-revalidate=604800"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options        = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy        = "strict-origin-when-cross-origin"
+    Permissions-Policy     = "geolocation=(), microphone=(), camera=()"
 ```
-Stage 1 (build):  node:20-alpine
-  - npm ci --ignore-scripts
-  - npm run build → dist/
 
-Stage 2 (serve):  nginx:alpine
-  - Copy dist/ → /usr/share/nginx/html
-  - SPA fallback: try_files $uri $uri/ /index.html
-  - Expose port 80
+### 16.2 Production Build Configuration
+
+```typescript
+// vite.config.ts (production)
+{
+  build: {
+    sourcemap: false,
+    minify: 'terser',
+    chunkSizeWarningLimit: 1500,
+    terserOptions: {
+      compress: { drop_console: true, drop_debugger: true }
+    },
+    rollupOptions: {
+      output: {
+        manualChunks: { vendor: ['react', 'react-dom'], maplibre: ['maplibre-gl'] }
+      }
+    }
+  }
+}
 ```
+
+### 16.3 Build Output
+
+| Chunk | Raw size | Gzipped |
+|---|---|---|
+| `maplibre-[hash].js` | ~1.0 MB | ~267 KB |
+| `vendor-[hash].js` | ~160 KB | ~45 KB |
+| `index-[hash].js` | ~130 KB | ~35 KB |
+| Total JS | ~1.3 MB | ~347 KB |
+
+### 16.4 Docker
+
+Multi-stage image: Node 20 Alpine for build, Nginx Alpine for serve.
 
 ```bash
 docker build -t giga-maps .
 docker run -p 8080:80 giga-maps
-# Application available at http://localhost:8080
+# → http://localhost:8080
 ```
 
-The Docker image contains only the compiled static assets and nginx. No Node.js, no source code, no development dependencies.
-
-### 10.3 Environment Requirements (Self-hosted)
-
-For deployment outside of Netlify, the following are required:
-
-| Requirement | Value |
-|---|---|
-| Web server | Any static file server (nginx, Apache, Caddy, Netlify, Vercel, S3+CloudFront) |
-| HTTPS | Strongly recommended |
-| SPA routing | Server must return `index.html` for all paths (not just `/`) |
-| Internet access | Required for CARTO tile CDN (base map tiles) |
-| Port | 80 (Docker) or any port for custom deployment |
+SPA fallback routing configured in Nginx via `try_files $uri /index.html`.
 
 ---
 
-## 11. Legal & Licensing
+## 17. Testing
 
-### 11.1 Project License
+27 tests across 7 files, using Vitest with jsdom environment and React Testing Library:
 
-This software is released under the **MIT License**.
-
-```
-MIT License
-Copyright © 2025–2026 MOAI Analytics · GIGA UNICEF–ITU
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
-```
-
-Full license text: [LICENSE](LICENSE)
-
-### 11.2 Third-Party License Summary
-
-All third-party dependencies are distributed under permissive open-source licenses compatible with the MIT project license. No GPL, LGPL, AGPL, or copyleft-licensed dependencies are used.
-
-| License | Dependencies |
-|---|---|
-| MIT | React, React DOM, Tailwind CSS, PostCSS, Autoprefixer, react-icons, Vite, ESLint, Prettier, Vitest, Testing Library, jsdom, TypeScript ESLint, globals |
-| BSD-2-Clause | MapLibre GL JS |
-| BSD-3-Clause | Terser |
-| Apache-2.0 | TypeScript |
-
-A complete dependency manifest including transitive dependencies is provided in Appendix A.
-
-### 11.3 MapLibre GL JS
-
-MapLibre GL JS (BSD-2-Clause) is the open-source, community-maintained fork of Mapbox GL JS, created after Mapbox changed to a proprietary license in 2021. Its use carries no commercial licensing obligations. The BSD-2-Clause license requires inclusion of the original copyright notice in distributions — this is satisfied by the presence of the `LICENSE` files within `node_modules/maplibre-gl/`.
-
-### 11.4 Map Tiles
-
-The application uses **CARTO** hosted vector map tiles (`basemaps.cartocdn.com`). CARTO basemaps are free for public and commercial use with no API key, no account registration, and no published usage limits. Two styles are available: `dark-matter` (default dark visualization) and `positron` (clean light). The `voyager` (streets) style was removed due to CORS restrictions on the `carto.streets` vector tileset at high zoom levels. Tile URLs are hardcoded in `MapContainer.tsx`.
-
-### 11.5 Data Rights & Attribution
-
-All logos in `public/img/` are trademarks of their respective organizations:
-
-| Logo file | Organization |
-|---|---|
-| `giga_logo.png`, `isotipo_giga.png` | GIGA Initiative |
-| `logo_unicef.png`, `isotipo_unicef.png` | UNICEF |
-| `isotipo_itu.png` | ITU (International Telecommunication Union) |
-| `moai_logo.jpg`, `isotipo_moai.png` | MOAI Analytics |
-
-These logos are used with permission for this specific project and may not be redistributed independently.
-
-### 11.6 Intellectual Property
-
-The application source code (all TypeScript/TSX, CSS, configuration files) is the work product of MOAI Analytics, developed for GIGA under contract.
-
-### 11.7 Data Protection & Privacy
-
-This application does not process personal data as defined under GDPR (EU Regulation 2016/679) or equivalent national legislation:
-
-- **No personal data is collected** from end users beyond the authentication session stored in `localStorage`
-- **School location data** is infrastructure data not linked to identifiable natural persons
-- **No cookies** are set (only `localStorage` for session persistence)
-- **No analytics tracking** (no Google Analytics, Hotjar, or similar)
-- **No data transmission** to external servers
-
-GDPR Article 4 definitions do not apply to infrastructure geospatial data of this nature. No Data Processing Agreement (DPA) is required for this application's operation.
-
----
-
-## 12. Known Limitations & Recommendations
-
-### 12.1 Recommended Next Steps
-
-Listed in order of recommended priority:
-
-**Short term (before broader rollout):**
-
-1. **GeoJSON compression** — ~~Resolved~~ — configured via `netlify.toml` (gzip/Brotli, ~46 MB → ~14 MB transferred)
-2. **Add error monitoring** — Integrate Sentry (or equivalent) to capture runtime errors in production
-
-**Medium term:**
-
-4. **Backend authentication** — Replace client-side credential check with a lightweight backend (e.g., Netlify Identity, Auth0, or a simple JWT service) for stronger access control
-5. **Content Security Policy headers** — Add CSP, X-Frame-Options, and other HTTP security headers via `netlify.toml` or nginx config
-6. **WCAG 2.1 AA audit** — Commission an accessibility audit, particularly for the map interaction patterns which are keyboard/screen reader challenging by nature
-
-**Long term:**
-
-7. **Data API** — Replace static GeoJSON files with a lightweight geospatial API (e.g., PostGIS + pg_tileserv, or a GeoParquet endpoint) to support dynamic queries and avoid full-file downloads
-8. **Tile-based rendering** — For large datasets, convert to MVT (Mapbox Vector Tiles) for progressive loading
-
----
-
-## Appendix A — Full Dependency Manifest
-
-### Production Dependencies (direct)
-
-| Package | Version | License |
+| File | Tests | What it covers |
 |---|---|---|
-| `@tailwindcss/postcss` | 4.1.18 | MIT |
-| `@types/maplibre-gl` | 1.13.2 | MIT |
-| `autoprefixer` | 10.4.24 | MIT |
-| `maplibre-gl` | 5.17.0 | BSD-2-Clause |
-| `postcss` | 8.5.6 | MIT |
-| `react` | 19.2.0 | MIT |
-| `react-dom` | 19.2.0 | MIT |
-| `react-icons` | 5.5.0 | MIT |
-| `tailwindcss` | 4.1.18 | MIT |
+| `App.test.tsx` | 4 | Auth gate renders login form; successful login shows map; logout clears session |
+| `useGeoJSON.test.ts` | 7 | Successful fetch; HTTP error handling; malformed JSON; missing FeatureCollection type; refetch callback |
+| `LoaderModal.test.tsx` | 3 | Overlay renders; GIGA logo present (`getByAltText('GIGA')`); hides when `isOpen=false` |
+| `Slider.test.tsx` | 4 | Range input present; min/max attributes; value display; onChange callback |
+| `PrioritySelector.test.tsx` | 3 | Three buttons rendered; labels are Low/Med/High; selected state applied |
+| `KValueSelector.test.tsx` | 2 | Three buttons (50/200/400); selected state |
+| `LoginModal.test.tsx` | 4 | Form fields present; empty submit blocked; valid credentials call onLogin |
 
-### Development Dependencies (direct)
-
-| Package | Version | License |
-|---|---|---|
-| `@eslint/js` | 9.39.1 | MIT |
-| `@tailwindcss/vite` | 4.1.18 | MIT |
-| `@testing-library/jest-dom` | 6.9.1 | MIT |
-| `@testing-library/react` | 16.3.2 | MIT |
-| `@testing-library/user-event` | 14.6.1 | MIT |
-| `@types/node` | 24.10.1 | MIT |
-| `@types/react` | 19.2.5 | MIT |
-| `@types/react-dom` | 19.2.3 | MIT |
-| `@vitejs/plugin-react` | 5.1.1 | MIT |
-| `eslint` | 9.39.1 | MIT |
-| `eslint-config-prettier` | 10.1.8 | MIT |
-| `eslint-plugin-prettier` | 5.5.5 | MIT |
-| `eslint-plugin-react-hooks` | 7.0.1 | MIT |
-| `eslint-plugin-react-refresh` | 0.4.24 | MIT |
-| `globals` | 16.5.0 | MIT |
-| `jsdom` | 28.1.0 | MIT |
-| `prettier` | 3.8.1 | MIT |
-| `terser` | 5.46.0 | BSD-3-Clause |
-| `typescript` | 5.9.3 | Apache-2.0 |
-| `typescript-eslint` | 8.46.4 | MIT |
-| `vite` | 7.2.4 | MIT |
-| `vitest` | 4.0.18 | MIT |
-
-*Transitive dependency count: ~500 packages. Full manifest available in `package-lock.json`.*
+Run: `npm test` · Coverage: `npm run test:coverage`
 
 ---
 
-## Appendix B — GeoJSON Layer Inventory
+## 18. Delivery Checklist
 
-### Base Layers (4 files)
-
-| File | Size |
-|---|---|
-| `data/schools_climate_index.geojson` | ~6.3 MB |
-| `data/schools_social_index.geojson` | ~6.2 MB |
-| `data/schools_access_index.geojson` | ~6.4 MB |
-| `data/towers_existing.geojson` | ~2.3 MB |
-
-### Priority School Layers (8 files)
-
-| File | Weight combination | Description |
+| Item | Status | Notes |
 |---|---|---|
-| `priority_school/schools_priority_index_cli3_soc3_acc3.geojson` | cli3 soc3 acc3 | Equal weights — default |
-| `priority_school/schools_priority_index_cli3_soc3_acc5_hea3_pow3_roa3.geojson` | cli3 soc3 acc5 | Access-heavy + infrastructure sub-indices |
-| `priority_school/schools_priority_index_cli3_soc5_acc3_pov3_nut3.geojson` | cli3 soc5 acc3 | Social-heavy + poverty/nutrition sub-indices |
-| `priority_school/schools_priority_index_cli5_soc3_acc3_hea3_geo3_sho3_hyd3.geojson` | cli5 soc3 acc3 | Climate-heavy + climate sub-indices (equal) |
-| `priority_school/schools_priority_index_cli5_soc3_acc3_hea5_geo3_sho3_hyd3.geojson` | cli5 soc3 acc3 hea5 | Climate-heavy + elevated heat |
-| `priority_school/schools_priority_index_cli5_soc3_acc3_hea3_geo5_sho3_hyd3.geojson` | cli5 soc3 acc3 geo5 | Climate-heavy + elevated geology |
-| `priority_school/schools_priority_index_cli5_soc3_acc3_hea3_geo3_sho5_hyd3.geojson` | cli5 soc3 acc3 sho5 | Climate-heavy + elevated shocks |
-| `priority_school/schools_priority_index_cli5_soc3_acc3_hea3_geo3_sho3_hyd5.geojson` | cli5 soc3 acc3 hyd5 | Climate-heavy + elevated hydrology |
-
-### Priority Tower Layers (27 files — 9 per K-value)
-
-Each K-value set mirrors the same 9 weight combinations as the school layers above.
-
-**K=50 — 50 towers to install (9 files)**
-
-| File |
-|---|
-| `priority_tower/optimal_towers_K50_cli3_soc3_acc3_EPSG4326.geojson` |
-| `priority_tower/optimal_towers_K50_cli3_soc3_acc5_hea3_pow3_roa3_EPSG4326.geojson` |
-| `priority_tower/optimal_towers_K50_cli3_soc5_acc3_pov3_nut3_EPSG4326.geojson` |
-| `priority_tower/optimal_towers_K50_cli5_soc3_acc3_hea3_geo3_sho3_hyd3_EPSG4326.geojson` |
-| `priority_tower/optimal_towers_K50_cli5_soc3_acc3_hea5_geo3_sho3_hyd3_EPSG4326.geojson` |
-| `priority_tower/optimal_towers_K50_cli5_soc3_acc3_hea3_geo5_sho3_hyd3_EPSG4326.geojson` |
-| `priority_tower/optimal_towers_K50_cli5_soc3_acc3_hea3_geo3_sho5_hyd3_EPSG4326.geojson` |
-| `priority_tower/optimal_towers_K50_cli5_soc3_acc3_hea3_geo3_sho3_hyd5_EPSG4326.geojson` |
-| `priority_tower/optimal_towers_K50_cli3_soc5_acc3_pov3_nut3_EPSG4326.geojson` *(social variant)* |
-
-**K=200 — 200 towers to install (9 files)**
-
-| File |
-|---|
-| `priority_tower/optimal_towers_K200_cli3_soc3_acc3_EPSG4326.geojson` |
-| `priority_tower/optimal_towers_K200_cli3_soc3_acc5_hea3_pow3_roa3_EPSG4326.geojson` |
-| `priority_tower/optimal_towers_K200_cli3_soc5_acc3_pov3_nut3_EPSG4326.geojson` |
-| `priority_tower/optimal_towers_K200_cli5_soc3_acc3_hea3_geo3_sho3_hyd3_EPSG4326.geojson` |
-| `priority_tower/optimal_towers_K200_cli5_soc3_acc3_hea5_geo3_sho3_hyd3_EPSG4326.geojson` |
-| `priority_tower/optimal_towers_K200_cli5_soc3_acc3_hea3_geo5_sho3_hyd3_EPSG4326.geojson` |
-| `priority_tower/optimal_towers_K200_cli5_soc3_acc3_hea3_geo3_sho5_hyd3_EPSG4326.geojson` |
-| `priority_tower/optimal_towers_K200_cli5_soc3_acc3_hea3_geo3_sho3_hyd5_EPSG4326.geojson` |
-| `priority_tower/optimal_towers_K200_cli3_soc5_acc3_pov3_nut3_EPSG4326.geojson` *(social variant)* |
-
-**K=400 — 400 towers to install (9 files)**
-
-| File |
-|---|
-| `priority_tower/optimal_towers_K400_cli3_soc3_acc3_EPSG4326.geojson` |
-| `priority_tower/optimal_towers_K400_cli3_soc3_acc5_hea3_pow3_roa3_EPSG4326.geojson` |
-| `priority_tower/optimal_towers_K400_cli3_soc5_acc3_pov3_nut3_EPSG4326.geojson` |
-| `priority_tower/optimal_towers_K400_cli5_soc3_acc3_hea3_geo3_sho3_hyd3_EPSG4326.geojson` |
-| `priority_tower/optimal_towers_K400_cli5_soc3_acc3_hea5_geo3_sho3_hyd3_EPSG4326.geojson` |
-| `priority_tower/optimal_towers_K400_cli5_soc3_acc3_hea3_geo5_sho3_hyd3_EPSG4326.geojson` |
-| `priority_tower/optimal_towers_K400_cli5_soc3_acc3_hea3_geo3_sho5_hyd3_EPSG4326.geojson` |
-| `priority_tower/optimal_towers_K400_cli5_soc3_acc3_hea3_geo3_sho3_hyd5_EPSG4326.geojson` |
-| `priority_tower/optimal_towers_K400_cli3_soc5_acc3_pov3_nut3_EPSG4326.geojson` *(social variant)* |
-
----
-
-*Document prepared by MOAI Analytics for GIGA (UNICEF–ITU) — March 2026*
+| TypeScript — 0 errors (`tsc --noEmit`) | ✅ | Strict mode enabled |
+| ESLint — 0 errors, ≤40 warnings | ✅ | ~35 warnings (within threshold) |
+| Prettier — all files formatted | ✅ | LF line endings enforced via `.gitattributes` |
+| 27/27 tests passing | ✅ | `npm test` |
+| Production build — no errors | ✅ | `npm run build` |
+| No `console.log` in production bundle | ✅ | Dropped by Terser |
+| `noindex` meta tag present | ✅ | `index.html` |
+| GeoJSON files follow naming convention | ✅ | `-` separator, `ext` prefix for extreme heat |
+| Priority constraints enforced (1 High per group) | ✅ | Parent and child, both High and Low |
+| CARTO tiles — no CORS errors | ✅ | Voyager removed; dark-matter + positron only |
+| GeoJSON CDN compression active | ✅ | ~70% size reduction |
+| Security headers in `netlify.toml` | ✅ | X-Frame, X-Content-Type, Referrer-Policy, Permissions-Policy |
+| Docker image builds and runs | ✅ | `docker build -t giga-maps .` |
+| Netlify deployment live | ✅ | https://giga.moaitech.space |
+| Responsive layout (1920 / 1366 / 1024 / 768 / 360px) | ✅ | Tested at all breakpoints |

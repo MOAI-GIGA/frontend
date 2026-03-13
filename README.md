@@ -35,6 +35,28 @@ Default login: `admin` / `giga2026`
 
 ---
 
+## Overview
+
+MOAI | GIGA - Mozambique enables decision-makers to visualize and prioritize school connectivity investments by rendering multi-dimensional geospatial indices — climate risk, social vulnerability, infrastructure access — on an interactive WebGL map. The platform calculates optimal tower placement using configurable priority weights and K-values (50 / 200 / 400 total towers to install).
+
+---
+
+## Features
+
+| Category | Detail |
+|---|---|
+| **Interactive Map** | WebGL rendering via MapLibre GL with dark/light/streets base styles |
+| **Priority Index System** | Configurable weights across Climate, Social, and Access axes (levels Low / Medium / High) |
+| **Tower Network Optimization** | K=50, K=200, and K=400 total towers to install with Haversine distance calculations |
+| **Multi-filter Panel** | Filter schools by connectivity status, electricity availability, and education level |
+| **Index Selector** | Threshold slider (0–100) with color gradient visualization |
+| **Layer Management** | Toggle individual layers or groups with parent-child hierarchy |
+| **Rich Tooltips** | School detail cards with all index values and color-coded indicators |
+| **Responsive Design** | Optimized breakpoints for desktop (1920px), laptop (1366px), tablet (1024px), and mobile (768px–360px) |
+| **Authentication** | Simple login gate with localStorage persistence |
+
+---
+
 ## Tech Stack
 
 | Layer | Technology | Version |
@@ -103,108 +125,29 @@ giga-maps/
 
 ## Architecture
 
-### State flow
-
 ```
-App.tsx
-  └─ isAuthenticated ──► LoginModal (if false)
-  └─ MapContainer.tsx (if true)
-       ├─ Sidebar.tsx          ◄── layerVisibility, priorityLevel, kValue
-       ├─ ConnectivityFilter   ◄── filterState (connectivity/electricity/edu)
-       ├─ Slider               ◄── Threshold (0–100)
-       ├─ MapControls          ◄── mapStyle, zoom actions
-       ├─ Tooltip              ◄── hoveredSchool (planned — not active in this release)
-       ├─ ConnectedSchoolsBanner ◄── visible school count
-       ├─ LoaderModal          ◄── isLoading
-       └─ InfoModal            ◄── showInfo
-```
-
-All state is local to `MapContainer.tsx`. There is no global state manager (Redux/Zustand). Layers are driven by the `layers` array defined inside `MapContainer.tsx`.
-
-### useGeoJSON hook
-
-```ts
-const { data, loading, error, refetch } = useGeoJSON<SchoolsGeoJSON>(url);
-```
-
-Fetches and validates a GeoJSON `FeatureCollection`. Validates that the response is `application/json` and has a `features` array. Throws a typed error for HTTP failures and malformed responses.
-
-### Layer config pattern
-
-Each layer is a `LayerConfig` object:
-```ts
-interface LayerConfig {
-  id: string;
-  name: string;
-  color: string;
-  dataPath: string;        // relative to public/
-  visible: boolean;
-  priority?: number;       // 1–5
-  kValue?: 50 | 200 | 400;
-  children?: LayerConfig[];
-  isParent?: boolean;
-  // ... additional display metadata
-}
-```
-
----
-
-## Data Layer
-
-### Base layers
-
-| File | Description | Size |
-|---|---|---|
-| `schools_climate_index.geojson` | Climate risk index per school point | ~6.3 MB |
-| `schools_social_index.geojson` | Social vulnerability index per school | ~6.2 MB |
-| `schools_access_index.geojson` | Infrastructure access index per school | ~6.4 MB |
-| `towers_existing.geojson` | Existing tower locations (Points) | ~2.3 MB |
-
-### Priority school layers (8 variants)
-
-Filename pattern: `priority_school/schools_priority_index_{weights}.geojson`
-
-| Weights key | Description |
-|---|---|
-| `cli3_soc3_acc3` | Equal weight: Climate 3, Social 3, Access 3 |
-| `cli3_soc3_acc5_hea3_pow3_roa3` | Access-heavy with sub-index breakdown |
-| `cli3_soc5_acc3_pov3_nut3` | Social-heavy with poverty and nutrition sub-indices |
-| `cli5_soc3_acc3_hea3_geo3_sho3_hyd3` | Climate-heavy with full sub-index set |
-| *(+ 4 variants with one elevated sub-index each)* | |
-
-### Priority tower layers (27 variants)
-
-Filename pattern: `priority_tower/optimal_towers_K{value}_{weights}_EPSG4326.geojson`
-
-K-values: `50`, `200`, `400` — total number of towers to install (budget constraint, not coverage radius)
-Weight combinations: same 9 patterns as school priority layers
-Projection: EPSG:4326
-
-### School feature schema
-
-```ts
-{
-  type: "Feature",
-  geometry: { type: "Point", coordinates: [lng, lat] },
-  properties: {
-    school_id_giga: string,                   // GIGA global identifier
-    connectivity: "Yes" | "No" | "Unknown",   // Internet connectivity status
-    electricity_availability: "Yes" | "No" | null, // Electricity status
-    education_level: string,                  // "Primary", "Primary and Secondary", etc.
-    PRIORITY_IDX: number,  // Composite priority score (0–100)
-    CLIM_IDX: number,      // Climate axis (0–100)
-    HEAT_IDX: number,      // Extreme heat sub-index
-    GEO_IDX: number,       // Geological risk sub-index
-    SHOCK_IDX: number,     // Climate shocks sub-index
-    HYDRO_IDX: number,     // Hydrological risk sub-index
-    SOCIAL_IDX: number,    // Social axis (0–100)
-    POVERTY_IDX: number,   // Poverty sub-index
-    NUTRI_IDX: number,     // Nutritional vulnerability sub-index
-    ACCESS_IDX: number,    // Infrastructure access axis (0–100)
-    HEALTH_IDX: number,    // Health access sub-index
-    ROAD_IDX: number,      // Road infrastructure sub-index
-  }
-}
+src/
+├── components/
+│   ├── Map/
+│   │   └── MapContainer.tsx         # Core map component — layers, icons, interactions
+│   └── UI/
+│       ├── Sidebar.tsx              # Layer toggle panel with priority/K-value selectors
+│       ├── ConnectivityFilter.tsx   # Multi-section filter (connectivity, electricity, education)
+│       ├── FilterPanel.tsx          # Connectivity status toggle buttons
+│       ├── Slider.tsx               # Heat index threshold slider
+│       ├── Tooltip.tsx              # School detail popup
+│       ├── MapControls.tsx          # Zoom, fit-bounds, style toggle
+│       ├── LoginModal.tsx           # Authentication modal
+│       ├── LoaderModal.tsx          # Loading overlay
+│       ├── PrioritySelector.tsx     # Priority level selector (Low / Medium / High)
+│       └── KValueSelector.tsx       # Tower K-value selector (50/200/400)
+├── hooks/
+│   └── useGeoJSON.ts               # Async GeoJSON loader with validation
+├── types/
+│   └── geojson.ts                   # SchoolProperties, LayerConfig, FilterState
+├── App.tsx                          # Root component with auth gating
+├── main.tsx                         # Entry point
+└── index.css                        # Global styles + responsive breakpoints
 ```
 
 ---
@@ -265,40 +208,71 @@ npm run typecheck && npm run lint && npm run format:check && npm test
 Tests live in `src/test/`. Run with Vitest in jsdom environment.
 
 ```
-src/test/
-├── setup.ts                          # @testing-library/jest-dom matchers
-├── App.test.tsx                      # Auth flow, localStorage persistence (4)
-├── hooks/
-│   └── useGeoJSON.test.ts            # Fetch, validation, error handling, refetch (7)
-└── components/
-    ├── LoginModal.test.tsx           # Render, inputs, submit, close (4)
-    ├── Slider.test.tsx               # Render, input, callback, min/max (4)
-    ├── PrioritySelector.test.tsx     # Render, selection, onChange (3)
-    ├── KValueSelector.test.tsx       # Render, onChange (2)
-    └── LoaderModal.test.tsx          # Open/closed states, spinner (3)
+giga-maps/
+├── public/
+│   ├── data/
+│   │   ├── priority_school/         # School priority GeoJSON variants
+│   │   ├── priority_tower/          # Tower placement GeoJSON variants (K50 / K200 / K400)
+│   │   ├── schools_climate_index.geojson
+│   │   ├── schools_social_index.geojson
+│   │   ├── schools_access_index.geojson
+│   │   └── towers_existing.geojson
+│   ├── icons/                       # SVG icons (house, tower)
+│   └── img/                         # Logos and favicon
+├── src/                             # Application source (see Architecture)
+├── eslint.config.js                 # ESLint flat config
+├── .prettierrc                      # Prettier configuration
+├── vite.config.ts                   # Vite build config with production optimizations
+├── tsconfig.json                    # TypeScript project references
+├── Dockerfile                       # Multi-stage production build
+├── .dockerignore                    # Docker build exclusions
+└── package.json
 ```
 
-Total: **27 tests across 7 files**, all must pass before merging.
+---
 
-Coverage excludes: `src/test/`, `src/main.tsx`, `*.d.ts` files.
+## Data Layer
+
+All geospatial data is served as static GeoJSON files from `public/data/`.
+
+### Base Layers
+
+| File | Description |
+|---|---|
+| `schools_climate_index.geojson` | Climate risk index per school |
+| `schools_social_index.geojson` | Social vulnerability index per school |
+| `schools_access_index.geojson` | Infrastructure access index per school |
+| `towers_existing.geojson` | Existing tower locations |
+
+### Priority Layers
+
+Generated from combinations of parent axes — climate (`cli`), social (`soc`), access (`acc`) — and their sub-indices, each weighted at **Low (1)**, **Medium (2)**, or **High (3)**. Axes and sub-indices are separated with `-`:
+
+- **School Priority**: `priority_school/schools_priority_index_cli{w}-soc{w}-acc{w}[...].geojson`
+- **Tower Optimal Placement**: `priority_tower/optimal_towers_K{50|200|400}_cli{w}-soc{w}-acc{w}[...].geojson`
+
+Sub-indices appear only when their parent reaches **High (3)**: `ext`, `geo`, `sho`, `hyd` for Climate; `pov`, `nut` for Social; `hea`, `pow`, `roa` for Access.
+
+**Constraint rules:**
+- Maximum **one** parent axis can be set to High at a time.
+- Maximum **one** sub-index within a sibling group can be set to High at a time.
+- The same exclusivity applies to Low (1).
+
+### School Properties
+
+Each school feature includes: `School Name`, `School Giga ID`, `connectivity`, `electricity`, `education_level`, `num_students`, `PRIORITY_IDX` (0–100 composite score), `CLIM_IDX`, `SOC_IDX`, `ACC_IDX`, and individual sub-index fields.
 
 ---
 
-## Adding a New Layer
+## Environment & Deployment
 
-1. Place GeoJSON in `public/data/` (or a subdirectory)
-2. Add a `LayerConfig` entry to the `layers` array in `MapContainer.tsx`
-3. Add the corresponding MapLibre source and layer via `map.addSource()` / `map.addLayer()`
-4. Add a toggle entry to `Sidebar.tsx` if user-controllable
-5. Update `src/types/geojson.ts` if the feature schema is new
+### Netlify (Current)
 
-Prefer extending existing patterns (color interpolation expressions, icon rendering) before introducing new ones.
+The application is deployed on Netlify with automatic builds from the main branch.
 
----
+**Live URL:** https://moai-giga.netlify.app/
 
-## Build & Deployment
-
-### Production build
+### Production Build
 
 ```bash
 npm run build
