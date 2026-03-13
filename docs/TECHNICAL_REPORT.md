@@ -3,7 +3,7 @@
 **Project:** School Connectivity Visualization Platform — Mozambique
 **Client:** GIGA (UNICEF–ITU)
 **Developer:** MOAI Analytics
-**Version:** 1.1.0
+**Version:** 1.3.0
 **Date:** 2026-03-13
 **Classification:** Internal — Client Delivery
 
@@ -141,7 +141,7 @@ CARTO basemaps are served via CDN, require no API key, and are free for internal
 | Dark Matter | `https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json` |
 | Positron | `https://basemaps.cartocdn.com/gl/positron-gl-style/style.json` |
 
-> **Note on CORS:** The CARTO Voyager style (`carto.streets`) was removed in v1.1.0 due to CORS errors at zoom levels > 14 on the vector tile CDN endpoint. Dark Matter and Positron are unaffected.
+> **Note on CORS:** The CARTO Voyager style (`carto.streets`) was removed in v1.3.0 due to CORS errors at zoom levels > 14 on the vector tile CDN endpoint. Dark Matter and Positron are unaffected.
 
 ---
 

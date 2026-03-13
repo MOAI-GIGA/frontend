@@ -1,6 +1,6 @@
 # User Manual — MOAI | GIGA Mozambique
 
-**Version 1.1** · March 2026
+**Version 1.3** · March 2026
 
 ---
 
@@ -18,12 +18,12 @@ Password: giga2026
 
 ```
 ┌──────────────────────────────────────────────────────────┐
-│  [≡ Sidebar]   MAP AREA                    [Controls] │
+│  [≡ Sidebar]   MAP AREA                    [Controls]    │
 │                                                          │
 │                                                          │
 │              (school / tower markers)                    │
 │                                                          │
-│         [━━━━━━━ Index Selector ━━━━━━━]  [Filters]     │
+│         [━━━━━━━ Index Selector ━━━━━━━]   [Filters]     │
 └──────────────────────────────────────────────────────────┘
 ```
 
