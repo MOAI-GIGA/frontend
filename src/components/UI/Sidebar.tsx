@@ -35,7 +35,7 @@ interface LayerConfig {
   maxValue: number;
   group?: 'priority' | 'other';
   layer?: 'school' | 'tower' | 'other';
-  priorityLevel?: 1 | 2 | 3 | 4 | 5;
+  priorityLevel?: 1 | 2 | 3;
   isPriorityLayer?: boolean;
   lockedBy?: string;
   parentId?: string;
@@ -51,8 +51,8 @@ interface SidebarProps {
   onToggleAllLayers: (visible: boolean) => void;
   heatLayerVisible: boolean;
   onToggleHeatLayer: () => void;
-  onPriorityLevelChange: (layerId: string, level: 1 | 2 | 3 | 4 | 5) => void;
-  onChildPriorityChange: (layerId: string, level: 1 | 2 | 3 | 4 | 5) => void;
+  onPriorityLevelChange: (layerId: string, level: 1 | 2 | 3) => void;
+  onChildPriorityChange: (layerId: string, level: 1 | 2 | 3) => void;
   towerKValue: 50 | 200 | 400;
   onTowerKValueChange: (kValue: 50 | 200 | 400) => void;
   priorityLevels: {
@@ -380,7 +380,7 @@ const Sidebar: React.FC<SidebarProps> = ({
                       <div
                         className={`layer-toggle ${disabled ? 'disabled' : ''}`}
                         onClick={() => handleLayerToggle(layer.id)}
-                        style={{ cursor: disabled ? 'not-allowed' : 'pointer' }}
+                        style={{ cursor: 'pointer' }}
                       >
                         {/* Icono de expandir/colapsar para padres con hijos */}
                         {hasChildren && (
@@ -429,8 +429,13 @@ const Sidebar: React.FC<SidebarProps> = ({
                       {/* Priority Selector - Solo visible cuando está BLOQUEADA por priority layer Y hay priority activa */}
                       {locked && anyPriorityActive && (
                         <PrioritySelector
-                          selectedLevel={layer.priorityLevel || 3}
-                          onLevelChange={(level) => onPriorityLevelChange(layer.id, level)}
+                          selectedLevel={layer.priorityLevel || 2}
+                          onLevelChange={(level) => {
+                            onPriorityLevelChange(layer.id, level);
+                            if (level === 3 && hasChildren) {
+                              setExpandedParents((prev) => new Set(prev).add(layer.id));
+                            }
+                          }}
                         />
                       )}
 
@@ -441,19 +446,19 @@ const Sidebar: React.FC<SidebarProps> = ({
                             const childLocked = isLayerLocked(childLayer);
                             const childDisabled = isSecondaryLayerDisabled(childLayer) || disabled;
 
-                            // Show sub-index priority selector only when parent weight = 5 AND a priority layer is active
+                            // Show sub-index priority selector only when parent weight = 3 (High) AND a priority layer is active
                             let showChildPrioritySelector = false;
                             if (anyPriorityActive) {
-                              if (layer.id === 'climate-index' && priorityLevels.climate === 5) {
+                              if (layer.id === 'climate-index' && priorityLevels.climate === 3) {
                                 showChildPrioritySelector = true;
                               } else if (
                                 layer.id === 'social-index' &&
-                                priorityLevels.social === 5
+                                priorityLevels.social === 3
                               ) {
                                 showChildPrioritySelector = true;
                               } else if (
                                 layer.id === 'accessibility-index' &&
-                                priorityLevels.access === 5
+                                priorityLevels.access === 3
                               ) {
                                 showChildPrioritySelector = true;
                               }
@@ -467,7 +472,7 @@ const Sidebar: React.FC<SidebarProps> = ({
                                 <div
                                   className={`layer-toggle ${childDisabled ? 'disabled' : ''}`}
                                   onClick={() => !childDisabled && handleLayerToggle(childLayer.id)}
-                                  style={{ cursor: childDisabled ? 'not-allowed' : 'pointer' }}
+                                  style={{ cursor: 'pointer' }}
                                 >
                                   {/* Icono de la capa child */}
                                   <div
@@ -509,7 +514,7 @@ const Sidebar: React.FC<SidebarProps> = ({
                                 {/* Priority Selector para child - SOLO visible cuando parent = 5 */}
                                 {showChildPrioritySelector && (
                                   <PrioritySelector
-                                    selectedLevel={childLayer.priorityLevel || 3}
+                                    selectedLevel={childLayer.priorityLevel || 2}
                                     onLevelChange={(level) =>
                                       onChildPriorityChange(childLayer.id, level)
                                     }
@@ -611,7 +616,7 @@ const Sidebar: React.FC<SidebarProps> = ({
                       className={`toggle-track ${activeLayers.filter((l) => l.group === 'other' && !l.parentId).every((l) => l.visible || l.lockedBy) ? 'active' : 'inactive'}`}
                     >
                       <div
-                        className={`toggle-thumb ${activeLayers.every((l) => l.visible) ? 'active' : 'inactive'}`}
+                        className={`toggle-thumb ${activeLayers.filter((l) => l.group === 'other' && !l.parentId).every((l) => l.visible || l.lockedBy) ? 'active' : 'inactive'}`}
                       />
                     </div>
                   </div>

@@ -17,6 +17,7 @@ const useGeoJSON = (url: string): UseGeoJSONReturn => {
     try {
       setLoading(true);
       setError(null);
+      console.info(`[GeoJSON] Loading: ${url}`);
 
       const response = await fetch(url);
 
@@ -33,7 +34,7 @@ const useGeoJSON = (url: string): UseGeoJSONReturn => {
           contentType.includes('text/plain'));
 
       if (!isAcceptableContentType) {
-        console.warn(`Unexpected content type: ${contentType}`);
+        throw new Error(`Unexpected content type: ${contentType || 'unknown'}`);
       }
 
       const geojsonData: SchoolsGeoJSON = await response.json();
@@ -48,11 +49,15 @@ const useGeoJSON = (url: string): UseGeoJSONReturn => {
       }
 
       setData(geojsonData);
+      console.info(`[GeoJSON] Loaded: ${url} (${geojsonData.features.length} features)`);
+      if (geojsonData.features.length === 0) {
+        console.warn(`[GeoJSON] Loaded empty FeatureCollection: ${url}`);
+      }
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Unknown error occurred';
-      console.error('Error loading GeoJSON:', errorMessage);
+      console.error(`[GeoJSON] Error for ${url}: ${errorMessage}`);
       setError(errorMessage);
-      setData(null);
+      // Keep last valid data to avoid empty map state on transient/path errors.
     } finally {
       setLoading(false);
     }
