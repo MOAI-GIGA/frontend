@@ -215,7 +215,7 @@ const [priorityPath, setPriorityPath] = useState(
   '/data/priority_school/schools_priority_index_cli2-soc2-acc2.geojson'
 );
 const [towersPriorityPath, setTowersPriorityPath] = useState(
-  '/data/priority_tower/optimal_towers_K50_cli2-soc2-acc2_EPSG4326.geojson'
+  '/data/priority_tower/optimal_towers_K50_cli2-soc2.geojson'
 );
 
 // Tower K-value
@@ -343,7 +343,7 @@ public/data/priority_school/schools_priority_index_{combination}.geojson
 ### 7.2 Tower Placement Files
 
 ```
-public/data/priority_tower/optimal_towers_K{k}_{combination}_EPSG4326.geojson
+public/data/priority_tower/optimal_towers_K{k}_{combination}.geojson
 ```
 
 `{k}` is one of `50`, `200`, or `400` — representing the **total number of towers to install** across Mozambique, not a coverage radius.
@@ -405,46 +405,74 @@ Secondary Group (visible when no priority layer is active)
 └── Existing Towers              (isIndependent: true, layer: 'tower')
 ```
 
-### 8.2 Parent Constraint (Exclusive High)
+### 8.2 Parent Constraint Rules
 
-Only **one** parent axis can be set to High at a time. Setting a second axis to High automatically resets the previous one to Medium. The same rule applies to Low.
+Three invariants are enforced at all times across the parent axes (Climate, Social, Access):
+
+1. **Max 1 HIGH** — At most one parent can be High. Setting a second to High resets the previous to Medium.
+2. **Min 1 HIGH (except all-Medium)** — At least one parent must be High, unless **all three** are Medium. Setting Low is blocked if no other parent is already High.
+3. **Never all LOW** — The state (1, 1, 1) is unreachable. Removing the last High (going to Medium) auto-resets any Low siblings to Medium, yielding the all-Medium (2, 2, 2) state.
+
+**Valid parent states:**
+
+| State | Example | Reason |
+|---|---|---|
+| All Medium | (2, 2, 2) | Exception — the only valid 0-High state |
+| 1 High + rest Med/Low | (3, 2, 1), (3, 2, 2), (1, 3, 2) | Exactly 1 High present |
+
+**Invalid parent states (auto-corrected):**
+
+| State | Reason | Auto-correction |
+|---|---|---|
+| (3, 3, 2) | 2 Highs | Second High resets first to Medium |
+| (2, 1, 2) | No High, not all Medium | LOW blocked (no High exists) |
+| (1, 1, 1) | All Low | LOW blocked (no High exists) |
 
 Enforced inside the `setPriorityLevels` updater:
 
 ```typescript
-const handlePriorityLevelChange = (layerId: string, level: 1 | 2 | 3) => {
-  setPriorityLevels(prev => {
-    const newLevels = { ...prev };
-    const axisMap = { 'climate-index': 'climate', 'social-index': 'social',
-                      'accessibility-index': 'access' };
-    const axis = axisMap[layerId];
-    if (!axis) return prev;
+setPriorityLevels((prev) => {
+  const newLevels = { ...prev, [priorityType]: level };
+  const keys = Object.keys(newLevels) as Array<keyof typeof newLevels>;
 
-    // Exclusive High: reset any other axis at High to Medium
-    if (level === 3) {
-      for (const key of Object.keys(newLevels)) {
-        if (key !== axis && newLevels[key as keyof typeof newLevels] === 3)
-          newLevels[key as keyof typeof newLevels] = 2;
+  // Max 1 HIGH: reset other Highs to Medium
+  if (level === 3) {
+    for (const key of keys) {
+      if (key !== priorityType && newLevels[key] === 3) newLevels[key] = 2;
+    }
+  }
+
+  // LOW blocked if no other parent is HIGH
+  if (level === 1) {
+    const hasOtherHigh = keys.some(k => k !== priorityType && newLevels[k] === 3);
+    if (!hasOtherHigh) return prev; // block
+  }
+
+  // MEDIUM: if no HIGH left, reset all LOWs → all-Medium state
+  if (level === 2) {
+    const hasHigh = keys.some(k => newLevels[k] === 3);
+    if (!hasHigh) {
+      for (const key of keys) {
+        if (newLevels[key] === 1) newLevels[key] = 2;
       }
     }
-    // Exclusive Low: same rule
-    if (level === 1) {
-      for (const key of Object.keys(newLevels)) {
-        if (key !== axis && newLevels[key as keyof typeof newLevels] === 1)
-          newLevels[key as keyof typeof newLevels] = 2;
-      }
-    }
-    newLevels[axis as keyof typeof newLevels] = level;
-    return newLevels;
-  });
-};
+  }
+
+  return newLevels;
+});
 ```
 
-### 8.3 Child Constraint (Exclusive High per Sibling Group)
+### 8.3 Child Constraint (Auto-adjust per Sibling Group)
 
-Sub-indices are only editable when their parent axis is set to High. Within each sibling group, at most **one** child can be High (and at most one can be Low).
+Sub-indices are only editable when their parent axis is set to High. Unlike parents (which block forbidden selections), **children always accept the selection and auto-adjust siblings** to satisfy the constraints:
 
-Setting a child to High resets any sibling that was previously High to Medium. Sibling groups:
+1. **Max 1 HIGH** — Setting a second child to High resets the previous one to Medium.
+2. **Min 1 HIGH (except all-Medium)** — Setting Low when no sibling is High auto-promotes the first available sibling (preferring Medium over Low) to High.
+3. **Never all LOW** — Removing the last High (going to Medium) auto-resets any Low siblings to Medium.
+
+A warning banner is **not** shown for children — the UI always accepts the click and silently adjusts the group.
+
+Sibling groups:
 
 | Parent | Siblings |
 |---|---|
@@ -504,8 +532,8 @@ const generatePriorityPath = useCallback(
     } else {
       const combo = buildCombination(`K${kValue}`);
       return AVAILABLE_TOWER_PRIORITY_FILES.includes(combo)
-        ? `/data/priority_tower/optimal_towers_${combo}_EPSG4326.geojson`
-        : `/data/priority_tower/optimal_towers_K${kValue}_cli2-soc2-acc2_EPSG4326.geojson`;
+        ? `/data/priority_tower/optimal_towers_${combo}.geojson`
+        : `/data/priority_tower/optimal_towers_K${kValue}_cli2-soc2-acc2.geojson`;
     }
   },
   []
@@ -909,7 +937,7 @@ Run: `npm test` · Coverage: `npm run test:coverage`
 | No `console.log` in production bundle | ✅ | Dropped by Terser |
 | `noindex` meta tag present | ✅ | `index.html` |
 | GeoJSON files follow naming convention | ✅ | `-` separator, `ext` prefix for extreme heat |
-| Priority constraints enforced (1 High per group) | ✅ | Parent and child, both High and Low |
+| Priority constraints enforced | ✅ | Exactly 1 High required (except all-Medium); Low blocked without a High; never all-Low — parents and children |
 | CARTO tiles — no CORS errors | ✅ | Voyager removed; dark-matter + positron only |
 | GeoJSON CDN compression active | ✅ | ~70% size reduction |
 | Security headers in `netlify.toml` | ✅ | X-Frame, X-Content-Type, Referrer-Policy, Permissions-Policy |

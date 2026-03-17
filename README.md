@@ -103,7 +103,7 @@ giga-maps/
 │   │       ├── LogoutConfirmModal.tsx        # Two-step logout confirmation
 │   │       ├── LoaderModal.tsx               # Loading overlay with spinner
 │   │       ├── InfoModal.tsx                 # Help and usage documentation modal
-│   │       ├── PrioritySelector.tsx          # Priority level selector (1–5)
+│   │       ├── PrioritySelector.tsx          # Priority level selector (Low / Medium / High)
 │   │       ├── KValueSelector.tsx            # Tower K-value selector (50/200/400)
 │   │       └── ConnectedSchoolsBanner.tsx    # Real-time connected school count banner
 │   ├── hooks/
@@ -254,9 +254,10 @@ Generated from combinations of parent axes — climate (`cli`), social (`soc`), 
 Sub-indices appear only when their parent reaches **High (3)**: `ext`, `geo`, `sho`, `hyd` for Climate; `pov`, `nut` for Social; `hea`, `pow`, `roa` for Access.
 
 **Constraint rules:**
-- Maximum **one** parent axis can be set to High at a time.
-- Maximum **one** sub-index within a sibling group can be set to High at a time.
-- The same exclusivity applies to Low (1).
+- Exactly **one** High is required among parents at all times; the only exception is the all-Medium state (2, 2, 2).
+- **Parents:** Setting Low is blocked (with a warning banner) unless another parent is already at High.
+- **Sub-indices:** Setting Low always succeeds; if no sibling is High, the system auto-promotes the first available sibling to High.
+- Removing the last High (→ Medium) auto-resets any Lows to Medium (both parents and sub-indices).
 
 ### School Properties
 

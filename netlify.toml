@@ -40,3 +40,4 @@
     X-Content-Type-Options  = "nosniff"
     Referrer-Policy         = "strict-origin-when-cross-origin"
     Permissions-Policy      = "geolocation=(), microphone=(), camera=()"
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://basemaps.cartocdn.com; img-src 'self' data: blob: https://*.cartocdn.com https://*.basemaps.cartocdn.com; connect-src 'self' https://*.cartocdn.com https://*.basemaps.cartocdn.com; worker-src 'self' blob:; font-src 'self' https://basemaps.cartocdn.com;"

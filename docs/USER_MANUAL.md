@@ -70,7 +70,12 @@ Each axis has three levels:
 | **Med** | Default balanced weight |
 | **High** | This axis drives the priority calculation |
 
-**Rule: only one axis can be High at a time.** Selecting High on one axis automatically resets the previous High to Medium.
+**Priority rules:**
+- **Exactly one axis must be High** at all times — the only exception is when all three are set to Medium.
+- **Low is blocked** unless another axis is already High.
+- If you set the last High axis to Medium, any Low axes are **automatically reset to Medium** (all-Medium state).
+
+> **Example:** Climate = High, Social = Medium, Access = Low. If you change Climate to Medium, there would be no High left — so the system resets Access from Low to Medium, resulting in (Med, Med, Med).
 
 ---
 
@@ -85,7 +90,7 @@ When an axis is set to **High**, its sub-indices expand and can be weighted indi
 | Shocks | | Road access |
 | Hydrological | | |
 
-The same rule applies: only **one sub-index per group** can be set to High at a time.
+The same constraint rules apply within each group: exactly one sub-index must be High (unless all are Medium). Unlike parent axes, sub-indices **always accept your selection** — if you set one to Low and no sibling is High, the system automatically promotes another sibling to High.
 
 ---
 

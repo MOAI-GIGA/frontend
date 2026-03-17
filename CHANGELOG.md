@@ -15,8 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Priority scale reduced from 1–5 to 1–3** (Low / Medium / High) across all parent axes and sub-indices.
 - **GeoJSON file naming convention updated**: parent and child axes now separated by `-` instead of `_`; extreme heat renamed from `hea` to `ext`; K-value prefix now uses `K{n}_` before the weight string.
 - **Tower K-values extended**: added K=400 variant alongside K=50 and K=200; K represents total towers to install (not coverage radius).
-- **Exclusive constraint — parents**: only one parent axis (Climate, Social, Access) can be set to High at a time; selecting High on one resets any previous High to Medium.
-- **Exclusive constraint — siblings**: within each sub-index group, only one child can be set to High at a time; same rule applies to Low.
+- **Exclusive constraint — parents**: exactly one parent axis must be High at all times; the only exception is the all-Medium state. Setting Low is blocked unless another parent is already High. Removing the last High auto-resets any Low siblings to Medium.
+- **Exclusive constraint — siblings**: same invariants (exactly one High or all-Medium) but Low is never blocked — instead the system auto-promotes the first available sibling to High. Removing the last High resets Lows to Medium.
+- **Constraint warning banner**: amber notification appears when a parent-level action is blocked (e.g., setting Low without a High); auto-dismisses after 3 seconds.
 - `PrioritySelector` component updated to render three buttons (Low / Med / High) instead of five.
 - `generatePriorityPath` updated to use `-` separator and new `ext` prefix for extreme heat.
 - State defaults changed from level 3 to level 2 (Medium) for all parent and child priorities.
