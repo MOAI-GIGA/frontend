@@ -49,53 +49,6 @@ const getColorExpression = (property: string) => {
 };
 
 // Available priority file combinations (1=Low, 2=Medium, 3=High; `-` separator)
-const AVAILABLE_PRIORITY_FILES = [
-  // Base combination — all Medium
-  'cli2-soc2-acc2',
-  // One parent at High (3), rest Medium (2) — children at default 2
-  'cli2-soc2-acc3-hea2-pow2-roa2', // access=High
-  'cli2-soc3-acc2-pov2-nut2', // social=High
-  'cli3-soc2-acc2-ext2-geo2-sho2-hyd2', // climate=High (all children default)
-  // Climate=High with one child at High
-  'cli3-soc2-acc2-ext2-geo2-sho2-hyd3',
-  'cli3-soc2-acc2-ext2-geo2-sho3-hyd2',
-  'cli3-soc2-acc2-ext2-geo3-sho2-hyd2',
-  'cli3-soc2-acc2-ext3-geo2-sho2-hyd2',
-];
-
-// Available tower file combinations (K50, K200, K400 × same weight combos)
-const AVAILABLE_TOWER_PRIORITY_FILES = [
-  // All Medium
-  'K50_cli2-soc2-acc2',
-  'K200_cli2-soc2-acc2',
-  'K400_cli2-soc2-acc2',
-  // Access=High
-  'K50_cli2-soc2-acc3-hea2-pow2-roa2',
-  'K200_cli2-soc2-acc3-hea2-pow2-roa2',
-  'K400_cli2-soc2-acc3-hea2-pow2-roa2',
-  // Social=High
-  'K50_cli2-soc3-acc2-pov2-nut2',
-  'K200_cli2-soc3-acc2-pov2-nut2',
-  'K400_cli2-soc3-acc2-pov2-nut2',
-  // Climate=High — all children default
-  'K50_cli3-soc2-acc2-ext2-geo2-sho2-hyd2',
-  'K200_cli3-soc2-acc2-ext2-geo2-sho2-hyd2',
-  'K400_cli3-soc2-acc2-ext2-geo2-sho2-hyd2',
-  // Climate=High — one child at High
-  'K50_cli3-soc2-acc2-ext2-geo2-sho2-hyd3',
-  'K50_cli3-soc2-acc2-ext2-geo2-sho3-hyd2',
-  'K50_cli3-soc2-acc2-ext2-geo3-sho2-hyd2',
-  'K50_cli3-soc2-acc2-ext3-geo2-sho2-hyd2',
-  'K200_cli3-soc2-acc2-ext2-geo2-sho2-hyd3',
-  'K200_cli3-soc2-acc2-ext2-geo2-sho3-hyd2',
-  'K200_cli3-soc2-acc2-ext2-geo3-sho2-hyd2',
-  'K200_cli3-soc2-acc2-ext3-geo2-sho2-hyd2',
-  'K400_cli3-soc2-acc2-ext2-geo2-sho2-hyd3',
-  'K400_cli3-soc2-acc2-ext2-geo2-sho3-hyd2',
-  'K400_cli3-soc2-acc2-ext2-geo3-sho2-hyd2',
-  'K400_cli3-soc2-acc2-ext3-geo2-sho2-hyd2',
-];
-
 // Layer definitions
 const AVAILABLE_LAYERS: LayerConfig[] = [
   {
@@ -103,7 +56,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
     name: 'Priority School Index',
     description: 'Integrated priority index for schools',
     color: '#72311D',
-    dataPath: '/data/priority_school/schools_priority_index_cli2-soc2-acc2.geojson',
+    dataPath: '/data/priority_school/schools_priority_index-cli2_soc2_acc2.geojson',
     property: 'PRIORITY_IDX',
     visible: false,
     minValue: 0,
@@ -117,7 +70,7 @@ const AVAILABLE_LAYERS: LayerConfig[] = [
     name: 'Optimal Tower Network Expansion',
     description: 'Recommended locations for new connectivity towers',
     color: '#ffffff89',
-    dataPath: '/data/towers_optimal.geojson',
+    dataPath: '/data/priority_tower/optimal_towers_K50-cli2_soc2_acc2.geojson',
     property: 'PriorityIDX_tower_100',
     visible: false,
     minValue: 0,
@@ -406,14 +359,25 @@ const MapContainer: React.FC<MapContainerProps> = ({
 
   const [isLoadingPriority, setIsLoadingPriority] = useState(false);
   const [showConnectedBanner, setShowConnectedBanner] = useState(false);
+  const [constraintWarning, setConstraintWarning] = useState<string | null>(null);
+  const constraintWarningTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const showConstraintWarning = useCallback((message: string) => {
+    if (constraintWarningTimer.current) clearTimeout(constraintWarningTimer.current);
+    setConstraintWarning(message);
+    constraintWarningTimer.current = setTimeout(() => setConstraintWarning(null), 3000);
+  }, []);
 
   // Dynamic GeoJSON paths based on selected priority weights
   const [priorityPath, setPriorityPath] = useState(
-    '/data/priority_school/schools_priority_index_cli2-soc2-acc2.geojson',
+    '/data/priority_school/schools_priority_index-cli2_soc2_acc2.geojson',
   );
   const [towersPriorityPath, setTowersPriorityPath] = useState(
-    '/data/priority_tower/optimal_towers_K50_cli2-soc2-acc2_EPSG4326.geojson',
+    '/data/priority_tower/optimal_towers_K50-cli2_soc2_acc2.geojson',
   );
+  const lastPathFallbackLogRef = useRef<string>('');
+  const lastBuiltSchoolPathRef = useRef<string>('');
+  const lastBuiltTowerPathRef = useRef<string>('');
 
   const [connectivityFilters, setConnectivityFilters] = useState({
     connected: true,
@@ -458,15 +422,17 @@ const MapContainer: React.FC<MapContainerProps> = ({
     data: connectivityData,
     loading: connectivityLoading,
     error: connectivityError,
-  } = useGeoJSON('/data/priority_school/schools_priority_index_cli2-soc2-acc2.geojson');
+  } = useGeoJSON('/data/priority_school/schools_priority_index-cli2_soc2_acc2.geojson');
 
-  const { data: priorityData } = useGeoJSON(priorityPath);
+  const { data: priorityData, error: priorityError } = useGeoJSON(priorityPath);
 
-  const { data: towersOptimalData } = useGeoJSON(towersPriorityPath);
+  const { data: towersOptimalData, error: towersPriorityError } = useGeoJSON(towersPriorityPath);
 
-  const { data: accessData } = useGeoJSON('/data/schools_access_index.geojson');
+  const { data: accessData, error: accessError } = useGeoJSON('/data/schools_access_index.geojson');
 
-  const { data: towersExistingData } = useGeoJSON('/data/towers_existing.geojson');
+  const { data: towersExistingData, error: towersExistingError } = useGeoJSON(
+    '/data/towers_existing.geojson',
+  );
 
   /** Build a GeoJSON path from the selected priority weights and sub-indices. */
   const generatePriorityPath = useCallback(
@@ -488,42 +454,94 @@ const MapContainer: React.FC<MapContainerProps> = ({
         road?: number;
       },
     ) => {
-      // Build weight combination string using `-` separator between axes
+      // Build weight combination string using `_` separator between axes
       const buildCombination = (prefix?: string) => {
-        let parts = `cli${climate}-soc${social}-acc${access}`;
+        let parts = `cli${climate}_soc${social}_acc${access}`;
 
-        // Append sub-index weights when a parent axis reaches level 3 (High)
+        // Append sub-index weights when a parent axis reaches level 3 (High).
+        // Files only exist when all children are medium (2,2,…) OR exactly one child is at High (3).
+        // If any child is at Low (1) but none is at High (3), fall back to all-medium children.
         if (climate === 3 && childPriorities) {
-          parts += `-ext${childPriorities.heat || 2}-geo${childPriorities.geo || 2}-sho${childPriorities.shocks || 2}-hyd${childPriorities.hydro || 2}`;
+          const heat = childPriorities.heat ?? 2;
+          const geo = childPriorities.geo ?? 2;
+          const shocks = childPriorities.shocks ?? 2;
+          const hydro = childPriorities.hydro ?? 2;
+          const climateKids = [heat, geo, shocks, hydro];
+          const anyHigh = climateKids.includes(3);
+          const anyLow = climateKids.includes(1);
+          if (anyLow && !anyHigh) {
+            // No high to compensate — use all-medium children suffix
+            const fallbackKey = `climate:${climateKids.join(',')}`;
+            if (lastPathFallbackLogRef.current !== fallbackKey) {
+              console.warn(
+                `[PathFallback] Climate children have low without high (${climateKids.join(',')}). Using ext2_geo2_sho2_hyd2.`,
+              );
+              lastPathFallbackLogRef.current = fallbackKey;
+            }
+            parts += `-ext2_geo2_sho2_hyd2`;
+          } else {
+            parts += `-ext${heat}_geo${geo}_sho${shocks}_hyd${hydro}`;
+          }
         }
         if (social === 3 && childPriorities) {
-          parts += `-pov${childPriorities.poverty || 2}-nut${childPriorities.nutritional || 2}`;
+          const poverty = childPriorities.poverty ?? 2;
+          const nutritional = childPriorities.nutritional ?? 2;
+          const socialKids = [poverty, nutritional];
+          const anyHigh = socialKids.includes(3);
+          const anyLow = socialKids.includes(1);
+          if (anyLow && !anyHigh) {
+            const fallbackKey = `social:${socialKids.join(',')}`;
+            if (lastPathFallbackLogRef.current !== fallbackKey) {
+              console.warn(
+                `[PathFallback] Social children have low without high (${socialKids.join(',')}). Using pov2_nut2.`,
+              );
+              lastPathFallbackLogRef.current = fallbackKey;
+            }
+            parts += `-pov2_nut2`;
+          } else {
+            parts += `-pov${poverty}_nut${nutritional}`;
+          }
         }
         if (access === 3 && childPriorities) {
-          parts += `-hea${childPriorities.health || 2}-pow${childPriorities.power || 2}-roa${childPriorities.road || 2}`;
+          const health = childPriorities.health ?? 2;
+          const power = childPriorities.power ?? 2;
+          const road = childPriorities.road ?? 2;
+          const accessKids = [health, power, road];
+          const anyHigh = accessKids.includes(3);
+          const anyLow = accessKids.includes(1);
+          if (anyLow && !anyHigh) {
+            const fallbackKey = `access:${accessKids.join(',')}`;
+            if (lastPathFallbackLogRef.current !== fallbackKey) {
+              console.warn(
+                `[PathFallback] Access children have low without high (${accessKids.join(',')}). Using ext2_pow2_roa2.`,
+              );
+              lastPathFallbackLogRef.current = fallbackKey;
+            }
+            parts += `-hea2_pow2_roa2`;
+          } else {
+            parts += `-hea${health}_pow${power}_roa${road}`;
+          }
         }
 
-        return prefix ? `${prefix}_${parts}` : parts;
+        return prefix ? `${prefix}-${parts}` : parts;
       };
 
       if (type === 'schools') {
         const combination = buildCombination();
-
-        if (AVAILABLE_PRIORITY_FILES.includes(combination)) {
-          return `/data/priority_school/schools_priority_index_${combination}.geojson`;
-        } else {
-          console.warn(`Priority combination ${combination} not available, using default`);
-          return '/data/priority_school/schools_priority_index_cli2-soc2-acc2.geojson';
+        const path = `/data/priority_school/schools_priority_index-${combination}.geojson`;
+        if (lastBuiltSchoolPathRef.current !== path) {
+          console.log(`[PathBuild] schools -> ${path}`);
+          lastBuiltSchoolPathRef.current = path;
         }
+        return path;
       } else {
         const combination = buildCombination(`K${kValue}`);
-
-        if (AVAILABLE_TOWER_PRIORITY_FILES.includes(combination)) {
-          return `/data/priority_tower/optimal_towers_${combination}_EPSG4326.geojson`;
-        } else {
-          console.warn(`[TOWER] Combination ${combination} not available, using default`);
-          return `/data/priority_tower/optimal_towers_K${kValue}_cli2-soc2-acc2_EPSG4326.geojson`;
+        const path = `/data/priority_tower/optimal_towers_${combination}.geojson`;
+        if (lastBuiltTowerPathRef.current !== path) {
+          console.log(`[PathBuild] towers -> ${path}`);
+          lastBuiltTowerPathRef.current = path;
         }
+        return path;
       }
     },
     [],
@@ -549,13 +567,68 @@ const MapContainer: React.FC<MapContainerProps> = ({
     connectivity: connectivityData,
   };
 
+  // Central diagnostics for visible layers and GeoJSON loading failures
+  useEffect(() => {
+    const errors: Array<{ name: string; error: string | null }> = [
+      { name: 'climate', error: climateError },
+      { name: 'social', error: socialError },
+      { name: 'connectivity', error: connectivityError },
+      { name: 'priority', error: priorityError },
+      { name: 'towers', error: towersPriorityError },
+      { name: 'access', error: accessError },
+      { name: 'existing-towers', error: towersExistingError },
+    ];
+
+    errors.forEach(({ name, error }) => {
+      if (error) {
+        console.error(`[LayerError] ${name}: ${error}`);
+      }
+    });
+
+    activeLayers
+      .filter((layer) => layer.visible)
+      .forEach((layer) => {
+        const layerData = dataMap[layer.id];
+        const featureCount = layerData?.features?.length ?? 0;
+        if (!layerData) {
+          console.warn(`[LayerStatus] ${layer.id} is visible but has no data object`);
+          return;
+        }
+        if (featureCount === 0) {
+          console.warn(`[LayerStatus] ${layer.id} is visible but loaded 0 features`);
+        }
+      });
+  }, [
+    activeLayers,
+    climateError,
+    socialError,
+    connectivityError,
+    priorityError,
+    towersPriorityError,
+    accessError,
+    towersExistingError,
+    climateData,
+    socialData,
+    connectivityData,
+    priorityData,
+    towersOptimalData,
+    accessData,
+    towersExistingData,
+  ]);
+
   // Get data from the currently visible school layer for filters
   const activeSchoolLayerData = useMemo(() => {
     const visibleSchoolLayer = activeLayers.find(
       (layer) => layer.visible && layer.layer === 'school',
     );
     if (!visibleSchoolLayer) return priorityData; // Fallback
-    const layerData = dataMap[visibleSchoolLayer.id] || priorityData;
+    const visibleLayerData = dataMap[visibleSchoolLayer.id];
+    if (!visibleLayerData) {
+      console.warn(
+        `[LayerFallback] No data object for visible layer ${visibleSchoolLayer.id}. Falling back to priority-school-index data.`,
+      );
+    }
+    const layerData = visibleLayerData || priorityData;
     console.log(
       `Active school layer: ${visibleSchoolLayer?.id}, using data with ${layerData?.features?.length || 0} features`,
     );
@@ -572,8 +645,11 @@ const MapContainer: React.FC<MapContainerProps> = ({
     attributionControl: false,
   };
 
-  // Debug logging for tower data loading
-  useEffect(() => {}, [towersPriorityPath]);
+  // Debug logging for dynamic priority paths
+  useEffect(() => {
+    console.log(`[PathState] priorityPath = ${priorityPath}`);
+    console.log(`[PathState] towersPriorityPath = ${towersPriorityPath}`);
+  }, [priorityPath, towersPriorityPath]);
 
   useEffect(() => {
     if (towersOptimalData) {
@@ -865,10 +941,6 @@ const MapContainer: React.FC<MapContainerProps> = ({
   // Handle priority level change and regenerate GeoJSON paths
   const handlePriorityLevelChange = useCallback(
     (layerId: string, level: 1 | 2 | 3) => {
-      setActiveLayers((prev) =>
-        prev.map((layer) => (layer.id === layerId ? { ...layer, priorityLevel: level } : layer)),
-      );
-
       let priorityType: 'climate' | 'social' | 'access' | null = null;
       if (layerId === 'climate-index') priorityType = 'climate';
       else if (layerId === 'social-index') priorityType = 'social';
@@ -879,36 +951,42 @@ const MapContainer: React.FC<MapContainerProps> = ({
 
         setPriorityLevels((prev) => {
           const newLevels = { ...prev, [priorityType!]: level };
+          const keys = Object.keys(newLevels) as Array<keyof typeof newLevels>;
 
-          // Exclusive constraint: max 1 High (3) among parents
+          // Constraint: max 1 HIGH among parents
           if (level === 3) {
-            for (const key of Object.keys(newLevels) as Array<keyof typeof newLevels>) {
+            for (const key of keys) {
               if (key !== priorityType && newLevels[key] === 3) {
                 newLevels[key] = 2;
               }
             }
           }
-          // Exclusive constraint: max 2 Low (1) among parents
+
+          // Constraint: LOW requires at least 1 other parent at HIGH
           if (level === 1) {
-            let lowCount = 0;
-            for (const key of Object.keys(newLevels) as Array<keyof typeof newLevels>) {
-              if (newLevels[key] !== 1) continue;
+            const hasOtherHigh = keys.some((k) => k !== priorityType && newLevels[k] === 3);
+            if (!hasOtherHigh) {
+              setIsLoadingPriority(false);
+              showConstraintWarning(
+                'Exactly one combination must be High. Set another axis to High before setting this one to Low.',
+              );
+              return prev;
+            }
+          }
 
-              // Keep at most two "low" values, prioritizing the one the user just changed.
-              if (key === priorityType) {
-                lowCount += 1;
-                continue;
-              }
-
-              if (lowCount < 2) {
-                lowCount += 1;
-              } else {
-                newLevels[key] = 2;
+          // Constraint: MEDIUM — if no HIGH left, reset all LOWs to MEDIUM (all-MEDIUM state)
+          if (level === 2) {
+            const hasHigh = keys.some((k) => newLevels[k] === 3);
+            if (!hasHigh) {
+              for (const key of keys) {
+                if (newLevels[key] === 1) {
+                  newLevels[key] = 2;
+                }
               }
             }
           }
 
-          // Also update layer priority levels for the reset parents
+          // Sync activeLayers with constrained levels
           setActiveLayers((prevLayers) =>
             prevLayers.map((l) => {
               if (l.id === 'climate-index')
@@ -1020,7 +1098,7 @@ const MapContainer: React.FC<MapContainerProps> = ({
               }
             }
           }
-          // Exclusive constraint: max 2 Low (1) among siblings
+          // Constraint: LOW requires at least 1 other sibling at HIGH
           if (level === 1) {
             const climateChildren: Array<keyof typeof newChildPriorities> = [
               'heat',
@@ -1043,20 +1121,49 @@ const MapContainer: React.FC<MapContainerProps> = ({
             else if (socialChildren.includes(childType)) siblings = socialChildren;
             else if (accessChildren.includes(childType)) siblings = accessChildren;
 
-            let lowCount = 0;
-            for (const sib of siblings) {
-              if (newChildPriorities[sib] !== 1) continue;
-
-              // Keep at most two "low" siblings, prioritizing the one the user just changed.
-              if (sib === childType) {
-                lowCount += 1;
-                continue;
+            const hasOtherHigh = siblings.some(
+              (s) => s !== childType && newChildPriorities[s] === 3,
+            );
+            if (!hasOtherHigh) {
+              // Auto-promote first available sibling to HIGH
+              const candidate =
+                siblings.find((s) => s !== childType && newChildPriorities[s] === 2) ||
+                siblings.find((s) => s !== childType);
+              if (candidate) {
+                newChildPriorities[candidate] = 3;
               }
+            }
+          }
 
-              if (lowCount < 2) {
-                lowCount += 1;
-              } else {
-                newChildPriorities[sib] = 2;
+          // Constraint: MEDIUM — if no HIGH left in group, reset all LOWs to MEDIUM
+          if (level === 2) {
+            const climateChildren: Array<keyof typeof newChildPriorities> = [
+              'heat',
+              'geo',
+              'shocks',
+              'hydro',
+            ];
+            const socialChildren: Array<keyof typeof newChildPriorities> = [
+              'poverty',
+              'nutritional',
+            ];
+            const accessChildren: Array<keyof typeof newChildPriorities> = [
+              'health',
+              'power',
+              'road',
+            ];
+
+            let siblings: Array<keyof typeof newChildPriorities> = [];
+            if (climateChildren.includes(childType)) siblings = climateChildren;
+            else if (socialChildren.includes(childType)) siblings = socialChildren;
+            else if (accessChildren.includes(childType)) siblings = accessChildren;
+
+            const hasHighInGroup = siblings.some((s) => newChildPriorities[s] === 3);
+            if (!hasHighInGroup) {
+              for (const sib of siblings) {
+                if (newChildPriorities[sib] === 1) {
+                  newChildPriorities[sib] = 2;
+                }
               }
             }
           }
@@ -1935,6 +2042,20 @@ const MapContainer: React.FC<MapContainerProps> = ({
           isVisible={showConnectedBanner}
           onClose={() => setShowConnectedBanner(false)}
         />
+
+        {constraintWarning && (
+          <div className="constraint-warning-banner">
+            <span className="constraint-warning-icon">&#9888;</span>
+            <span className="constraint-warning-text">{constraintWarning}</span>
+            <button
+              className="constraint-warning-close"
+              onClick={() => setConstraintWarning(null)}
+              aria-label="Dismiss warning"
+            >
+              &times;
+            </button>
+          </div>
+        )}
 
         {/* Loading Overlay */}
         {(isLoading || climateLoading || socialLoading || connectivityLoading) && (

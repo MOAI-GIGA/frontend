@@ -75,9 +75,9 @@ const InfoModal: React.FC<InfoModalProps> = ({ isOpen, onClose }) => {
               </li>
             </ul>
             <p className="info-text info-hint">
-              These layers are available when no Priority Layer is active. Set each sub-index
-              priority to <strong>Low</strong>, <strong>Medium</strong>, or <strong>High</strong>{' '}
-              when a parent priority layer is enabled.
+              These layers are available when no Priority Layer is active. When a parent priority
+              layer is enabled and set to <strong>High</strong>, its sub-indices become available
+              with the same constraint rules (exactly one High or all Medium).
             </p>
           </section>
 
@@ -112,11 +112,13 @@ const InfoModal: React.FC<InfoModalProps> = ({ isOpen, onClose }) => {
               </li>
               <li>
                 Assign each axis a priority level — <strong>Low</strong>, <strong>Medium</strong>,
-                or <strong>High</strong>. Only one axis can be High at a time.
+                or <strong>High</strong>. Exactly one axis must be High at all times (unless all are
+                set to Medium). Setting Low requires another axis to already be High.
               </li>
               <li>
                 When an axis is set to <strong>High</strong>, its sub-indices become available for
-                individual weighting (also max one High per group).
+                individual weighting (max one High per group). Setting a sub-index to Low
+                auto-adjusts the group to keep exactly one High.
               </li>
               <li>
                 Use the <strong>Index Selector</strong> to filter schools by threshold value
@@ -129,8 +131,8 @@ const InfoModal: React.FC<InfoModalProps> = ({ isOpen, onClose }) => {
                 Click on map markers to view detailed information about schools or tower locations.
               </li>
               <li>
-                For the Optimal Tower Network, select <strong>50</strong>, <strong>200</strong>,
-                or <strong>400</strong> to set the total number of towers.
+                For the Optimal Tower Network, select <strong>50</strong>, <strong>200</strong>, or{' '}
+                <strong>400</strong> to set the total number of towers.
               </li>
             </ol>
           </section>
