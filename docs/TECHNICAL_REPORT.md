@@ -212,10 +212,10 @@ const [childPriorities, setChildPriorities] = useState({
 
 // Dynamic GeoJSON paths (resolved by generatePriorityPath)
 const [priorityPath, setPriorityPath] = useState(
-  '/data/priority_school/schools_priority_index_cli2-soc2-acc2.geojson'
+  '/data/priority_school/schools_priority_index-cli2_soc2_acc2.geojson'
 );
 const [towersPriorityPath, setTowersPriorityPath] = useState(
-  '/data/priority_tower/optimal_towers_K50_cli2-soc2.geojson'
+  '/data/priority_tower/optimal_towers_K50-cli2_soc2_acc2.geojson'
 );
 
 // Tower K-value
@@ -334,49 +334,56 @@ const getColorExpression = (property: string) => [
 
 ## 7. GeoJSON File Naming Convention
 
-### 7.1 School Priority Files
+### 7.1 Separator Rules
+
+Two separator characters are used:
+
+- **`_`** (underscore) — separates sibling axes at the **same** hierarchy level (e.g. `cli2_soc2_acc2`, `ext2_geo2_sho2_hyd2`)
+- **`-`** (dash) — separates the parent-level block from the child-level suffix (e.g. `cli3_soc2_acc2-ext2_geo2_sho2_hyd2`)
+
+### 7.2 School Priority Files
 
 ```
-public/data/priority_school/schools_priority_index_{combination}.geojson
+public/data/priority_school/schools_priority_index-{combination}.geojson
 ```
 
-### 7.2 Tower Placement Files
+Note the `-` (dash) between `index` and the combination string.
+
+### 7.3 Tower Placement Files
 
 ```
-public/data/priority_tower/optimal_towers_K{k}_{combination}.geojson
+public/data/priority_tower/optimal_towers_K{k}-{combination}.geojson
 ```
 
-`{k}` is one of `50`, `200`, or `400` — representing the **total number of towers to install** across Mozambique, not a coverage radius.
+`{k}` is one of `50`, `200`, or `400` — representing the **total number of towers to install** across Mozambique, not a coverage radius. Note the `-` (dash) between the K-prefix and the combination string.
 
-### 7.3 Combination String Format
-
-The combination string encodes all active weights using a `-` separator between every segment:
+### 7.4 Combination String Format
 
 **Base (parent axes only):**
 ```
-cli{w}-soc{w}-acc{w}
+cli{w}_soc{w}_acc{w}
 ```
 
 **With sub-indices (appended when the parent is High = 3):**
 ```
-cli3-soc2-acc2-ext{w}-geo{w}-sho{w}-hyd{w}   ← Climate = High
-cli2-soc3-acc2-pov{w}-nut{w}                  ← Social = High
-cli2-soc2-acc3-hea{w}-pow{w}-roa{w}           ← Access = High
+cli3_soc2_acc2-ext{w}_geo{w}_sho{w}_hyd{w}   ← Climate = High
+cli2_soc3_acc2-pov{w}_nut{w}                  ← Social = High
+cli2_soc2_acc3-hea{w}_pow{w}_roa{w}           ← Access = High
 ```
 
 Where `{w}` is `1`, `2`, or `3`.
 
-### 7.4 Example Filenames
+### 7.5 Example Filenames
 
 | Configuration | School File |
 |---|---|
-| All Medium (default) | `schools_priority_index_cli2-soc2-acc2.geojson` |
-| Social = High | `schools_priority_index_cli2-soc3-acc2-pov2-nut2.geojson` |
-| Access = High | `schools_priority_index_cli2-soc2-acc3-hea2-pow2-roa2.geojson` |
-| Climate = High | `schools_priority_index_cli3-soc2-acc2-ext2-geo2-sho2-hyd2.geojson` |
-| Climate = High + Extreme Heat child = High | `schools_priority_index_cli3-soc2-acc2-ext3-geo2-sho2-hyd2.geojson` |
+| All Medium (default) | `schools_priority_index-cli2_soc2_acc2.geojson` |
+| Social = High | `schools_priority_index-cli2_soc3_acc2-pov2_nut2.geojson` |
+| Access = High | `schools_priority_index-cli2_soc2_acc3-hea2_pow2_roa2.geojson` |
+| Climate = High | `schools_priority_index-cli3_soc2_acc2-ext2_geo2_sho2_hyd2.geojson` |
+| Climate High + Ext Heat High | `schools_priority_index-cli3_soc2_acc2-ext3_geo2_sho2_hyd2.geojson` |
 
-Same structure for tower files, prefixed with `optimal_towers_K{50|200|400}_`.
+Tower equivalents follow the same pattern: `optimal_towers_K50-cli2_soc2_acc2.geojson`, `optimal_towers_K200-cli2_soc3_acc2-pov2_nut2.geojson`, etc.
 
 ---
 
@@ -488,7 +495,19 @@ Child layers appear in the Sidebar only when their parent's `priorityLevel` equa
 
 ## 9. File Selection Algorithm
 
-`generatePriorityPath` is a `useCallback` with no dependencies — it is a pure function memoised once at mount:
+`generatePriorityPath` is a `useCallback` with an empty dependency array — it is a pure function memoised once at mount. It builds the GeoJSON path directly from the current weight combination (no allow-list lookup).
+
+### 9.1 Naming Pattern
+
+The combination string uses two separator characters:
+
+- **`_`** (underscore) — separates sibling axes at the same level (e.g. `cli2_soc2_acc2`, `ext2_geo2_sho2_hyd2`)
+- **`-`** (dash) — separates parent-level parts from child-level suffixes (e.g. `cli3_soc2_acc2-ext2_geo2_sho2_hyd2`)
+
+School files also use `-` between the filename prefix and the combination: `schools_priority_index-{combination}.geojson`.
+Tower files use `_` between the prefix and the combination: `optimal_towers_{K-prefix}-{combination}.geojson`.
+
+### 9.2 Implementation
 
 ```typescript
 const generatePriorityPath = useCallback(
@@ -501,46 +520,74 @@ const generatePriorityPath = useCallback(
       poverty?: number; nutritional?: number;
       health?: number; power?: number; road?: number;
     }
-  ): string => {
-
+  ) => {
     const buildCombination = (prefix?: string) => {
-      let parts = `cli${climate}-soc${social}-acc${access}`;
+      let parts = `cli${climate}_soc${social}_acc${access}`;
 
+      // Append sub-index weights when parent = High (3).
+      // Fallback: if any child is Low but none is High → use all-medium children.
       if (climate === 3 && childPriorities) {
-        parts += `-ext${childPriorities.heat || 2}`
-               + `-geo${childPriorities.geo || 2}`
-               + `-sho${childPriorities.shocks || 2}`
-               + `-hyd${childPriorities.hydro || 2}`;
+        const heat = childPriorities.heat ?? 2;
+        const geo = childPriorities.geo ?? 2;
+        const shocks = childPriorities.shocks ?? 2;
+        const hydro = childPriorities.hydro ?? 2;
+        const kids = [heat, geo, shocks, hydro];
+        if (kids.includes(1) && !kids.includes(3)) {
+          parts += `-ext2_geo2_sho2_hyd2`;           // fallback
+        } else {
+          parts += `-ext${heat}_geo${geo}_sho${shocks}_hyd${hydro}`;
+        }
       }
       if (social === 3 && childPriorities) {
-        parts += `-pov${childPriorities.poverty || 2}`
-               + `-nut${childPriorities.nutritional || 2}`;
+        const poverty = childPriorities.poverty ?? 2;
+        const nutritional = childPriorities.nutritional ?? 2;
+        const kids = [poverty, nutritional];
+        if (kids.includes(1) && !kids.includes(3)) {
+          parts += `-pov2_nut2`;                      // fallback
+        } else {
+          parts += `-pov${poverty}_nut${nutritional}`;
+        }
       }
       if (access === 3 && childPriorities) {
-        parts += `-hea${childPriorities.health || 2}`
-               + `-pow${childPriorities.power || 2}`
-               + `-roa${childPriorities.road || 2}`;
+        const health = childPriorities.health ?? 2;
+        const power = childPriorities.power ?? 2;
+        const road = childPriorities.road ?? 2;
+        const kids = [health, power, road];
+        if (kids.includes(1) && !kids.includes(3)) {
+          parts += `-hea2_pow2_roa2`;                 // fallback
+        } else {
+          parts += `-hea${health}_pow${power}_roa${road}`;
+        }
       }
-      return prefix ? `${prefix}_${parts}` : parts;
+
+      return prefix ? `${prefix}-${parts}` : parts;
     };
 
     if (type === 'schools') {
-      const combo = buildCombination();
-      return AVAILABLE_PRIORITY_FILES.includes(combo)
-        ? `/data/priority_school/schools_priority_index_${combo}.geojson`
-        : '/data/priority_school/schools_priority_index_cli2-soc2-acc2.geojson';
+      const combination = buildCombination();
+      return `/data/priority_school/schools_priority_index-${combination}.geojson`;
     } else {
-      const combo = buildCombination(`K${kValue}`);
-      return AVAILABLE_TOWER_PRIORITY_FILES.includes(combo)
-        ? `/data/priority_tower/optimal_towers_${combo}.geojson`
-        : `/data/priority_tower/optimal_towers_K${kValue}_cli2-soc2-acc2.geojson`;
+      const combination = buildCombination(`K${kValue}`);
+      return `/data/priority_tower/optimal_towers_${combination}.geojson`;
     }
   },
   []
 );
 ```
 
-The `AVAILABLE_PRIORITY_FILES` and `AVAILABLE_TOWER_PRIORITY_FILES` arrays serve as an allow-list. Any combination not in the list falls back to the default `cli2-soc2-acc2` file, preventing 404 errors when a weight combination has no pre-computed file.
+### 9.3 Fallback Logic
+
+When a child group contains a Low value but **no** High value (an invalid file-system combination), the function substitutes all-medium defaults for that group. This prevents 404s for weight combinations that have no pre-computed GeoJSON file.
+
+### 9.4 Example Outputs
+
+| Configuration | Generated path |
+|---|---|
+| All Medium (default) | `schools_priority_index-cli2_soc2_acc2.geojson` |
+| Climate = High, children default | `schools_priority_index-cli3_soc2_acc2-ext2_geo2_sho2_hyd2.geojson` |
+| Climate = High, Extreme Heat = High | `schools_priority_index-cli3_soc2_acc2-ext3_geo2_sho2_hyd2.geojson` |
+| Social = High, Poverty = High | `schools_priority_index-cli2_soc3_acc2-pov3_nut2.geojson` |
+| Towers K=200, Access = High | `optimal_towers_K200-cli2_soc2_acc3-hea2_pow2_roa2.geojson` |
 
 ---
 
@@ -721,7 +768,7 @@ All files follow standard GeoJSON FeatureCollection with CRS annotation:
 ```json
 {
   "type": "FeatureCollection",
-  "name": "schools_priority_index_cli2-soc2-acc2",
+  "name": "schools_priority_index-cli2_soc2_acc2",
   "crs": {
     "type": "name",
     "properties": { "name": "urn:ogc:def:crs:OGC:1.3:CRS84" }

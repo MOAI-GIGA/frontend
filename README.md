@@ -246,10 +246,10 @@ All geospatial data is served as static GeoJSON files from `public/data/`.
 
 ### Priority Layers
 
-Generated from combinations of parent axes — climate (`cli`), social (`soc`), access (`acc`) — and their sub-indices, each weighted at **Low (1)**, **Medium (2)**, or **High (3)**. Axes and sub-indices are separated with `-`:
+Generated from combinations of parent axes — climate (`cli`), social (`soc`), access (`acc`) — and their sub-indices, each weighted at **Low (1)**, **Medium (2)**, or **High (3)**. Sibling axes use `_` as separator; parent-to-child groups use `-`:
 
-- **School Priority**: `priority_school/schools_priority_index_cli{w}-soc{w}-acc{w}[...].geojson`
-- **Tower Optimal Placement**: `priority_tower/optimal_towers_K{50|200|400}_cli{w}-soc{w}-acc{w}[...].geojson`
+- **School Priority**: `priority_school/schools_priority_index-cli{w}_soc{w}_acc{w}[-children...].geojson`
+- **Tower Optimal Placement**: `priority_tower/optimal_towers_K{50|200|400}-cli{w}_soc{w}_acc{w}[-children...].geojson`
 
 Sub-indices appear only when their parent reaches **High (3)**: `ext`, `geo`, `sho`, `hyd` for Climate; `pov`, `nut` for Social; `hea`, `pow`, `roa` for Access.
 
