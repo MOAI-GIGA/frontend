@@ -1,5 +1,5 @@
 import React from 'react';
-import { MdAdd, MdRemove, MdMyLocation, MdLayers } from 'react-icons/md';
+import { MdAdd, MdRemove, MdMyLocation, MdLayers, MdInfo } from 'react-icons/md';
 import { FaFilter } from 'react-icons/fa6';
 
 interface MapControlsProps {
@@ -8,6 +8,7 @@ interface MapControlsProps {
   onFitBounds: () => void;
   onToggleStyle?: () => void;
   onToggleConnectivityFilter?: () => void;
+  onShowInfo?: () => void;
   showConnectivityFilterButton?: boolean;
   className?: string;
 }
@@ -18,11 +19,24 @@ const MapControls: React.FC<MapControlsProps> = ({
   onFitBounds,
   onToggleStyle,
   onToggleConnectivityFilter,
+  onShowInfo,
   showConnectivityFilterButton = false,
   className = '',
 }) => {
   return (
     <div className={`map-controls ${className}`}>
+      {/* Info Button (Mobile/Tablet) - Circular button above controls */}
+      {onShowInfo && (
+        <button
+          className="info-button mobile-info-button"
+          onClick={onShowInfo}
+          title="Help & Information"
+          aria-label="Open help and information"
+        >
+          <MdInfo size={20} />
+        </button>
+      )}
+
       {/* Zoom Controls */}
       <div className="map-control-group">
         <button

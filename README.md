@@ -1,31 +1,43 @@
-# GIGA Maps — School Connectivity Visualization
+# GIGA Project Connect — Mozambique
 
-> Geospatial intelligence platform for mapping school connectivity and optimal tower network expansion in Mozambique.
+> Frontend for school connectivity visualization and optimal tower network planning in Mozambique.
+> Client: **GIGA (UNICEF–ITU)** · Developer: **MOAI Analytics** · License: **MIT**
 
-**Client:** GIGA (UNICEF–ITU) · **Developer:** MOAI Analytics · **License:** MIT
+---
+
+## Quick Start
+
+```bash
+git clone <repository-url>
+cd giga-maps
+npm install
+npm run dev          # → http://localhost:5173
+```
+
+Default login: `admin` / `giga2026`
 
 ---
 
 ## Table of Contents
 
-- [Overview](#overview)
-- [Features](#features)
 - [Tech Stack](#tech-stack)
-- [Architecture](#architecture)
-- [Getting Started](#getting-started)
-- [Available Scripts](#available-scripts)
 - [Project Structure](#project-structure)
+- [Architecture](#architecture)
 - [Data Layer](#data-layer)
-- [Environment & Deployment](#environment--deployment)
+- [Development Workflow](#development-workflow)
+- [Scripts Reference](#scripts-reference)
+- [Testing](#testing)
+- [Adding a New Layer](#adding-a-new-layer)
+- [Build & Deployment](#build--deployment)
 - [Docker](#docker)
-- [Contributing](#contributing)
+- [Code Conventions](#code-conventions)
 - [License](#license)
 
 ---
 
 ## Overview
 
-GIGA Maps enables decision-makers to visualize and prioritize school connectivity investments by rendering multi-dimensional geospatial indices — climate risk, social vulnerability, infrastructure access — on an interactive WebGL map. The platform calculates optimal tower placement using configurable priority weights and K-value coverage radii (50 km / 200 km).
+MOAI | GIGA - Mozambique enables decision-makers to visualize and prioritize school connectivity investments by rendering multi-dimensional geospatial indices — climate risk, social vulnerability, infrastructure access — on an interactive WebGL map. The platform calculates optimal tower placement using configurable priority weights and K-values (50 / 200 / 400 total towers to install).
 
 ---
 
@@ -34,10 +46,10 @@ GIGA Maps enables decision-makers to visualize and prioritize school connectivit
 | Category | Detail |
 |---|---|
 | **Interactive Map** | WebGL rendering via MapLibre GL with dark/light/streets base styles |
-| **Priority Index System** | Configurable weights across Climate, Social, and Access axes (levels 1–5) |
-| **Tower Network Optimization** | K=50 and K=200 coverage radius with Haversine distance calculations |
+| **Priority Index System** | Configurable weights across Climate, Social, and Access axes (levels Low / Medium / High) |
+| **Tower Network Optimization** | K=50, K=200, and K=400 total towers to install with Haversine distance calculations |
 | **Multi-filter Panel** | Filter schools by connectivity status, electricity availability, and education level |
-| **Heat Index Slider** | Threshold slider (0–100) with color gradient for Extreme Heat Index |
+| **Index Selector** | Threshold slider (0–100) with color gradient visualization |
 | **Layer Management** | Toggle individual layers or groups with parent-child hierarchy |
 | **Rich Tooltips** | School detail cards with all index values and color-coded indicators |
 | **Responsive Design** | Optimized breakpoints for desktop (1920px), laptop (1366px), tablet (1024px), and mobile (768px–360px) |
@@ -50,14 +62,64 @@ GIGA Maps enables decision-makers to visualize and prioritize school connectivit
 | Layer | Technology | Version |
 |---|---|---|
 | Framework | React | 19.2.0 |
-| Language | TypeScript | 5.9.3 |
+| Language | TypeScript | 5.9.3 (strict) |
 | Build Tool | Vite | 7.x |
 | Map Engine | MapLibre GL JS | 5.17.0 |
 | Styling | Tailwind CSS | 4.1.18 |
 | Icons | react-icons | 5.5.0 |
+| Testing | Vitest + React Testing Library | 4.x / 16.x |
 | Linting | ESLint (flat config) | 9.x |
 | Formatting | Prettier | 3.x |
-| Testing | Vitest + React Testing Library | — |
+
+Node.js ≥ 18 and npm ≥ 9 required.
+
+---
+
+## Project Structure
+
+```
+giga-maps/
+├── public/
+│   ├── data/
+│   │   ├── schools_climate_index.geojson     # Climate risk index per school
+│   │   ├── schools_social_index.geojson      # Social vulnerability index per school
+│   │   ├── schools_access_index.geojson      # Infrastructure access index per school
+│   │   ├── towers_existing.geojson           # Existing tower locations
+│   │   ├── priority_school/                  # 8 school priority GeoJSON variants
+│   │   └── priority_tower/                   # 27 tower placement GeoJSON variants (K50 + K200 + K400)
+│   ├── icons/                                # SVG marker icons (house.svg)
+│   └── img/                                  # Logos: GIGA, UNICEF, ITU, MOAI
+├── src/
+│   ├── components/
+│   │   ├── Map/
+│   │   │   └── MapContainer.tsx              # Core map: layers, icons, interactions  
+│   │   └── UI/
+│   │       ├── Sidebar.tsx                   # Layer toggle panel with priority/K-value selectors
+│   │       ├── ConnectivityFilter.tsx        # Multi-section filter (connectivity, electricity, education)
+│   │       ├── FilterPanel.tsx               # Connectivity status toggle buttons (Yes/No/Unknown)
+│   │       ├── Slider.tsx                    # Index threshold slider (0–100)
+│   │       ├── MapControls.tsx               # Zoom, fit-bounds, style toggle
+│   │       ├── LoginModal.tsx                # Authentication modal
+│   │       ├── LogoutConfirmModal.tsx        # Two-step logout confirmation
+│   │       ├── LoaderModal.tsx               # Loading overlay with spinner
+│   │       ├── InfoModal.tsx                 # Help and usage documentation modal
+│   │       ├── PrioritySelector.tsx          # Priority level selector (Low / Medium / High)
+│   │       ├── KValueSelector.tsx            # Tower K-value selector (50/200/400)
+│   │       └── ConnectedSchoolsBanner.tsx    # Real-time connected school count banner
+│   ├── hooks/
+│   │   └── useGeoJSON.ts                     # Async GeoJSON loader with validation
+│   ├── types/
+│   │   └── geojson.ts                        # SchoolProperties, LayerConfig, FilterState, etc.
+│   ├── test/                                 # Vitest test suite (27 tests)
+│   ├── App.tsx                               # Root component with auth gating
+│   ├── main.tsx                              # React 19 entry point
+│   └── index.css                             # Global styles + responsive breakpoints
+├── Dockerfile                                # Multi-stage production image
+├── vite.config.ts                            # Build + test config
+├── tsconfig.json                             # TypeScript project references
+├── eslint.config.js                          # ESLint flat config
+└── .prettierrc                               # Prettier config
+```
 
 ---
 
@@ -77,7 +139,7 @@ src/
 │       ├── MapControls.tsx          # Zoom, fit-bounds, style toggle
 │       ├── LoginModal.tsx           # Authentication modal
 │       ├── LoaderModal.tsx          # Loading overlay
-│       ├── PrioritySelector.tsx     # Priority level selector (1–5)
+│       ├── PrioritySelector.tsx     # Priority level selector (Low / Medium / High)
 │       └── KValueSelector.tsx       # Tower K-value selector (50/200/400)
 ├── hooks/
 │   └── useGeoJSON.ts               # Async GeoJSON loader with validation
@@ -90,62 +152,67 @@ src/
 
 ---
 
-## Getting Started
+## Development Workflow
 
 ### Prerequisites
 
-- Node.js ≥ 18
-- npm ≥ 9
+```bash
+node --version   # ≥ 18
+npm --version    # ≥ 9
+```
 
-### Installation
+### Setup
 
 ```bash
-git clone <repository-url>
-cd giga-maps
 npm install
+npm run dev
 ```
 
-### Development
+### Before committing
 
 ```bash
-npm run dev
-# → http://localhost:5173
+npm run typecheck       # TypeScript — must pass with 0 errors
+npm run lint            # ESLint — 0 errors (35 known warnings, threshold 40)
+npm run format:check    # Prettier — all files must be formatted
+npm test                # Vitest — 27/27 must pass
 ```
 
-### Default Credentials
+Or run all at once:
 
-| Field | Value |
-|---|---|
-| Username | `admin` |
-| Password | `giga2026` |
+```bash
+npm run typecheck && npm run lint && npm run format:check && npm test
+```
 
 ---
 
-## Available Scripts
+## Scripts Reference
 
 | Command | Description |
 |---|---|
-| `npm run dev` | Start development server |
-| `npm run build` | Type-check + production build |
-| `npm run preview` | Preview production build locally |
-| `npm run lint` | Run ESLint (zero-warning policy) |
+| `npm run dev` | Start Vite dev server (HMR) |
+| `npm run build` | TypeScript check + production build |
+| `npm run preview` | Serve production build locally |
+| `npm run typecheck` | Run `tsc --noEmit` (no output, just type errors) |
+| `npm run lint` | ESLint with `--max-warnings 40` (35 known warnings within threshold) |
 | `npm run lint:fix` | Auto-fix ESLint issues |
-| `npm run format` | Format source files with Prettier |
-| `npm run format:check` | Check formatting without modifying |
-| `npm run typecheck` | Run TypeScript compiler checks |
-| `npm test` | Run test suite with Vitest |
-| `npm run test:coverage` | Generate coverage report |
+| `npm run format` | Prettier write over `src/**/*.{ts,tsx,css,json}` |
+| `npm run format:check` | Check formatting without modifying files |
+| `npm test` | Vitest single run |
+| `npm run test:watch` | Vitest interactive watch mode |
+| `npm run test:coverage` | Coverage report (v8, lcov output) |
 
 ---
 
-## Project Structure
+## Testing
+
+Tests live in `src/test/`. Run with Vitest in jsdom environment.
 
 ```
 giga-maps/
 ├── public/
 │   ├── data/
-│   │   ├── priority_school/         # 8 school priority GeoJSON variants
-│   │   ├── priority_tower/          # 16 tower placement GeoJSON variants (K50 + K200)
+│   │   ├── priority_school/         # School priority GeoJSON variants
+│   │   ├── priority_tower/          # Tower placement GeoJSON variants (K50 / K200 / K400)
 │   │   ├── schools_climate_index.geojson
 │   │   ├── schools_social_index.geojson
 │   │   ├── schools_access_index.geojson
@@ -179,14 +246,22 @@ All geospatial data is served as static GeoJSON files from `public/data/`.
 
 ### Priority Layers
 
-Generated from combinations of climate (`cli`), social (`soc`), and access (`acc`) weights with sub-indices:
+Generated from combinations of parent axes — climate (`cli`), social (`soc`), access (`acc`) — and their sub-indices, each weighted at **Low (1)**, **Medium (2)**, or **High (3)**. Sibling axes use `_` as separator; parent-to-child groups use `-`:
 
-- **School Priority**: `priority_school/schools_priority_index_{combination}.geojson`
-- **Tower Optimal Placement**: `priority_tower/optimal_towers_K{50|200}_{combination}_EPSG4326.geojson`
+- **School Priority**: `priority_school/schools_priority_index-cli{w}_soc{w}_acc{w}[-children...].geojson`
+- **Tower Optimal Placement**: `priority_tower/optimal_towers_K{50|200|400}-cli{w}_soc{w}_acc{w}[-children...].geojson`
+
+Sub-indices appear only when their parent reaches **High (3)**: `ext`, `geo`, `sho`, `hyd` for Climate; `pov`, `nut` for Social; `hea`, `pow`, `roa` for Access.
+
+**Constraint rules:**
+- Exactly **one** High is required among parents at all times; the only exception is the all-Medium state (2, 2, 2).
+- **Parents:** Setting Low is blocked (with a warning banner) unless another parent is already at High.
+- **Sub-indices:** Setting Low always succeeds; if no sibling is High, the system auto-promotes the first available sibling to High.
+- Removing the last High (→ Medium) auto-resets any Lows to Medium (both parents and sub-indices).
 
 ### School Properties
 
-Each school feature includes: `School Name`, `connectivity`, `electricity`, `education_level`, `num_students`, `HeatIDX_school_100`, `PIschool_100` (priority index), and related sub-indices.
+Each school feature includes: `School Name`, `School Giga ID`, `connectivity`, `electricity`, `education_level`, `num_students`, `PRIORITY_IDX` (0–100 composite score), `CLIM_IDX`, `SOC_IDX`, `ACC_IDX`, and individual sub-index fields.
 
 ---
 
@@ -205,11 +280,21 @@ npm run build
 # Output: dist/
 ```
 
-The production build applies:
+Build applies:
 - Terser minification with `console.log` and `debugger` removal
-- Vendor chunk splitting (React, MapLibre)
+- Vendor chunk splitting: `vendor` (React/ReactDOM), `maplibre` (MapLibre GL)
 - Source maps disabled
-- `noindex` meta tag for search engine exclusion
+- `noindex, nofollow` meta tag (internal tool — not for public indexing)
+
+### Netlify
+
+Deployed on Netlify from the `master` branch. Configuration in `netlify.toml`:
+- Build command: `npm run build`, publish directory: `dist/`
+- SPA redirect rule (`/* → /index.html`)
+- GeoJSON served as `application/json` → triggers automatic gzip/Brotli compression on the CDN
+- Security headers: `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`
+
+**Live URL:** https://moai-giga.netlify.app/
 
 ---
 
@@ -224,17 +309,19 @@ docker run -p 8080:80 giga-maps
 # → http://localhost:8080
 ```
 
-See [Dockerfile](Dockerfile) for the multi-stage build configuration (Node 20 Alpine → Nginx Alpine).
+Multi-stage build: `node:20-alpine` (build) → `nginx:alpine` (serve). SPA fallback routing configured via `try_files`.
 
 ---
 
-## Contributing
+## Code Conventions
 
-1. Create a feature branch from `main`
-2. Follow the existing code style (enforced by ESLint + Prettier)
-3. Run `npm run lint && npm run format:check` before committing
-4. Ensure `npm run build` completes without errors
-5. Submit a pull request with a clear description
+- **TypeScript strict mode** — no `any`, no unused variables (enforced by ESLint)
+- **Prettier** — single quotes, semicolons, trailing commas, print width 100, LF line endings
+- **Component files** — one default export per file, named same as file
+- **No global state** — all state local to `MapContainer.tsx` passed down as props
+- **GeoJSON files** excluded from Prettier (large files, formatter excluded via `.prettierignore`)
+- **Comments** in English only
+- **No `console.log`** in production code (Terser drops them, but keep source clean)
 
 ---
 

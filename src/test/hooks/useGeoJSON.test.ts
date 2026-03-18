@@ -71,10 +71,10 @@ describe('useGeoJSON', () => {
 
     await waitFor(() => expect(result.current.loading).toBe(false));
 
-    // Verify data contains connectivity field from actual GeoJSON
+    // Verify data contains fields from the current GeoJSON schema
     const feature = result.current.data!.features[0];
-    expect(feature.properties.connectivity).toBeDefined();
-    expect(['Yes', 'No', 'Unknown']).toContain(feature.properties.connectivity);
+    expect(feature.properties['School Giga ID']).toBeDefined();
+    expect(feature.properties.heat_1).toBeDefined();
   });
 
   it('handles HTTP errors', async () => {

@@ -8,3 +8,5 @@ export { default as PrioritySelector } from './PrioritySelector';
 export { default as KValueSelector } from './KValueSelector';
 export { default as LoaderModal } from './LoaderModal';
 export { default as InfoModal } from './InfoModal';
+export { default as LogoutConfirmModal } from './LogoutConfirmModal';
+export { default as ConnectedSchoolsBanner } from './ConnectedSchoolsBanner';
