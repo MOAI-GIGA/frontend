@@ -696,7 +696,7 @@ const MapContainer: React.FC<MapContainerProps> = ({
       towersOptimalData.features.forEach((tower: any) => {
         const towerLon = tower.geometry.coordinates[0];
         const towerLat = tower.geometry.coordinates[1];
-        const towerRadius = tower.properties.R_m;
+        const towerRadius = tower.properties.R_m ?? tower.properties.R_m_x ?? 4000;
 
         const distance = calculateDistance(schoolLat, schoolLon, towerLat, towerLon);
 
@@ -1497,18 +1497,19 @@ const MapContainer: React.FC<MapContainerProps> = ({
                   'interpolate',
                   ['exponential', 2],
                   ['zoom'],
+                  // R_m_x is the coverage radius in m; R_m legacy
                   // At zoom 8, 4000m ≈ 13px, 2000m ≈ 6.5px, 1000m ≈ 3.3px
                   8,
-                  ['/', ['coalesce', ['get', 'R_m'], 2000], 305],
+                  ['/', ['coalesce', ['get', 'R_m_x'], ['get', 'R_m'], 4000], 305],
                   // At zoom 10, 4000m ≈ 52px, 2000m ≈ 26px, 1000m ≈ 13px
                   10,
-                  ['/', ['coalesce', ['get', 'R_m'], 2000], 76],
+                  ['/', ['coalesce', ['get', 'R_m_x'], ['get', 'R_m'], 4000], 76],
                   // At zoom 12, 4000m ≈ 210px, 2000m ≈ 105px, 1000m ≈ 52px
                   12,
-                  ['/', ['coalesce', ['get', 'R_m'], 2000], 19],
+                  ['/', ['coalesce', ['get', 'R_m_x'], ['get', 'R_m'], 4000], 19],
                   // At zoom 14, 4000m ≈ 840px, 2000m ≈ 420px, 1000m ≈ 210px
                   14,
-                  ['/', ['coalesce', ['get', 'R_m'], 2000], 4.75],
+                  ['/', ['coalesce', ['get', 'R_m_x'], ['get', 'R_m'], 4000], 4.75],
                 ],
                 'circle-color': '#cacaca',
                 'circle-opacity': 0.15,
